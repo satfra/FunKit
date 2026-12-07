@@ -12,6 +12,9 @@
     Internal:
       findCouplings              -- Extracts coupling functions from an expression
                                     (used by FDiagramSimplify)
+      inCallerEnvironment        -- Runs a function under the calling kernel's contexts and
+                                    $Assumptions (used by the FEx FormTrace overloads,
+                                    FIterativelySum, FDiagramSimplify)
 
     Variables:
       $AlwaysExpandLorentzTensors -- Whether to auto-expand Lorentz tensors (default True)
@@ -41,6 +44,16 @@ validateTraceResult[result_] :=
 If[Head[$DistributedContexts] =!= List, $DistributedContexts = {}];
 $DistributedContexts = $DistributedContexts \[Union] {"Global`"};
 
+(* Subkernels resolve short symbol names under their own $Context and $ContextPath
+   (Global` and {System`, Global`}), while cache files and FORM input carry short names, and
+   they simplify under their own $Assumptions (True). inCallerEnvironment[f] evaluates f under
+   the contexts and $Assumptions of the kernel that called inCallerEnvironment, so subkernels
+   running it read and write names, and simplify, as the main kernel. *)
+inCallerEnvironment[f_] :=
+    With[{context = $Context, contextPath = $ContextPath, assumptions = $Assumptions},
+        Block[{$Context = context, $ContextPath = contextPath, $Assumptions = assumptions}, f[##]]&
+    ];
+
 Unprotect[FEx, FTerm, FormTracer`FormTrace];
 
 FEx /: FormTracer`FormTrace[name_String, FEx[a__], preReplRules_ : {}, postReplRules_ : {}, bracket_ : {}] :=
@@ -50,13 +63,15 @@ FEx /: FormTracer`FormTrace[name_String, FEx[a__], preReplRules_ : {}, postReplR
         If[Not[DirectoryQ[$TraceCacheDir <> name]],
             CreateDirectory[$TraceCacheDir <> name];
         ];
-        ParallelTable[FormTracer`FormTrace[$TraceCacheDir <> name <> "/" <> ToString[idx] <> ".m", {a}[[idx]], preReplRules, postReplRules, bracket], {idx, 1, Length[{a}]}]
+        With[{traceTerm = inCallerEnvironment[FormTracer`FormTrace[$TraceCacheDir <> name <> "/" <> ToString[#] <> ".m", {a}[[#]], preReplRules, postReplRules, bracket]&]},
+            ParallelTable[traceTerm[idx], {idx, 1, Length[{a}]}]
+        ]
     ];
 
 FEx /: FormTracer`FormTrace[FEx[a__], preReplRules_ : {}, postReplRules_ : {}, bracket_ : {}] :=
     Module[{},
         CreateFormSet[];
-        ParallelMap[FormTracer`FormTrace[makeHashFile[{#, preReplRules, postReplRules, bracket}], #, preReplRules, postReplRules, bracket]&, {a}]
+        ParallelMap[inCallerEnvironment[FormTracer`FormTrace[makeHashFile[{#, preReplRules, postReplRules, bracket}], #, preReplRules, postReplRules, bracket]&], {a}]
     ];
 
 FTerm /: FormTracer`FormTrace[file_String, FTerm[a__], preReplRules_ : {}, postReplRules_ : {}, bracket_ : {}] :=
@@ -142,7 +157,7 @@ FIterativelySum[expr_List] :=
         If[Length[returnValue] == 1,
             Return[returnValue]
         ];
-        While[Length[returnValue] > 1, returnValue = ParallelMap[$StandardQuickSimplify @ FFormSimplify[Total[#]]&, Partition[returnValue, UpTo[4]]]];
+        While[Length[returnValue] > 1, returnValue = ParallelMap[inCallerEnvironment[$StandardQuickSimplify @ FFormSimplify[Total[#]]&], Partition[returnValue, UpTo[4]]]];
         Return[$StandardQuickSimplify[returnValue[[1]]]];
     ]
 
@@ -194,7 +209,7 @@ FDiagramSimplify[expr_, mSimplify_ : (Quiet @ Simplify[Simplify[#, Trig -> False
             collected = {collected}
         ];
         If[Length[collected] > 1,
-            collected = ParallelMap[mSimplify, collected]
+            collected = ParallelMap[inCallerEnvironment[mSimplify], collected]
             ,
             collected = {mSimplify[collected[[1]]]}
         ];
@@ -229,7 +244,7 @@ FFormSimplify[obj_, preReplRules_ : {}, postReplRules_ : {}, bracket_ : {}] :=
         expr = obj // Rationalize;
         origVars = FormTracer`GetExtraVars[];
         repl = SafeReplaceTrace[expr];
-        momenta = expr // GetAllMomenta;
+        momenta = GetAllMomenta[expr] /. repl[[1]];
         newSymbols = GetAllCustomSymbols[expr /. repl[[1]]];
         newSymbols = Select[newSymbols, FreeQ[momenta, #]&];
         momRule =

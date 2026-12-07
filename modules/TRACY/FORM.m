@@ -16,8 +16,6 @@
                                      FMakeSPFiniteTFormRule)
       scallDef                   -- FORM procedure for nested argument replacement
                                     (used by Tracing)
-      CreateFormSet              -- Generates form.set configuration file via Python
-                                    (used by Tracing)
       cos                        -- Orderless cosine symbol for angular projections
 **********************************************************************************)
 
@@ -260,16 +258,4 @@ id FTxsps(p1?exMom,l1?loopMom) = (sqrt(FTxsps(p,p))*sqrt(FTxsps(l1,l1))*cos(p1,l
 #call SCALL(ProjSPFiniteT)
 .sort";
         Return[{SPFormRule}];
-    ];
-
-CreateFormSet[] :=
-    Module[{session},
-        If[FileExistsQ[Directory[] <> "/form.set"],
-            Return[]
-        ];
-        If[$VersionNumber >= 14.1,
-            session = StartExternalSession[{"Python", "Evaluator" -> <|"Dependencies" -> {"formtools-formset"}, "EnvironmentName" -> "FunKit"|>}];
-            ExternalEvaluate[session, {"import formset", "formset.main(['-o','" <> Directory[] <> "/form.set" <> "','-p','100'])"}];
-            DeleteObject[session];
-        ];
     ];

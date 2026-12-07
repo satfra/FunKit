@@ -6,12 +6,15 @@
       ImportAndSimplifyFORM      -- Imports FORM output and simplifies to Mathematica
 
     Internal:
-      SafeReplaceTrace           -- Replaces dressings with unique symbols for FORM
+      SafeReplaceTrace           -- Replaces dressings and context-qualified symbols with
+                                    unique symbols for FORM
                                     (used by Tracing)
       customExclusions           -- Extended symbol exclusion filter
                                     (used by GetAllCustomSymbols)
       removeFORMTracerRule       -- Rules to strip FormTracer-internal symbols
                                     (used by GetAllCustomSymbols)
+      formTracerSymbols          -- Tensor heads and group constants FormTracer translates
+                                    (used by SafeReplaceTrace)
       GetAllCustomSymbols        -- Extracts user-defined symbols excluding FormTracer
                                     (used by Tracing)
       GetAllMomenta              -- Extracts all momenta from an expression
@@ -32,15 +35,25 @@
 **********************************************************************************)
 
 SafeReplaceTrace[expr_] :=
-    Module[{allDressings, rule, reverse},
+    Module[{allDressings, qualifiedSymbols, rule, reverse},
         allDressings = Cases[expr, dressing[__] | _Real, Infinity] // DeleteDuplicates;
-        rule = Map[# -> Unique["dressing"]&, allDressings];
+        (* Symbols that print with their context (off $ContextPath, or shadowed) would reach
+           FORM as Ctx`name, which FORM cannot read; they are traced under plain names.
+           Symbols FormTracer translates itself keep theirs. *)
+        qualifiedSymbols = Select[DeleteDuplicates @ Cases[expr, _Symbol, {-1}, Heads -> True], StringContainsQ[ToString[#, InputForm], "`"] && Context[#] =!= "System`" && !StringStartsQ[Context[#], "FormTracer`"]&];
+        If[qualifiedSymbols =!= {},
+            qualifiedSymbols = Complement[qualifiedSymbols, formTracerSymbols[]]
+        ];
+        rule = Join[Map[# -> Unique["dressing"]&, allDressings], Map[# -> Unique["contextSymbol"]&, qualifiedSymbols]];
         reverse = Map[Values[#] -> Keys[#]&, rule];
         FormTracer`DefineFormAutoDeclareFunctions @@ (FormTracer`Private`formCFunctionAutoDeclareList \[Union] {SymbolName @ dressing});
         Return[{rule, reverse}];
     ];
 
 Protect @ $dummy;
+
+formTracerSymbols[] :=
+    Join[Head /@ Values[FormTracer`Private`lorentzTensorReplacementRulesOutput // Normal], Head /@ Values[FormTracer`Private`groupTensorReplacementRulesOutput // Normal], FormTracer`Private`combinedTensorNames, Global`GetFormTracerGroupConstants[]];
 
 removeFORMTracerRule :=
     Map[Head[#][__] :> $dummy[RandomInteger[10^12]]&, Values[FormTracer`Private`lorentzTensorReplacementRulesOutput // Normal]] \[Union] Map[Head[#][__] :> $dummy[RandomInteger[10^12]]&, Values[FormTracer`Private`groupTensorReplacementRulesOutput // Normal]] \[Union] Map[#[__] :> $dummy[RandomInteger[10^12]]&, FormTracer`Private`combinedTensorNames] \[Union] Map[# :> $dummy[RandomInteger[10^12]]&, Global`GetFormTracerGroupConstants[]];
@@ -187,8 +200,13 @@ NormalizeIndices[ex_FEx] :=
 NormalizeIndices[ex_] :=
     ex;
 
+(* The hash is taken under a fresh subkernel's contexts, so that the index symbols
+   NormalizeIndices creates, and with them the file name, do not depend on the caller's
+   $Context and $ContextPath. *)
 makeHashFile[expr_, subdir_:""] :=
-    $TraceCacheDir <> subdir <> ToString @ If[$VersionNumber >= 13.0,
-        Hash[NormalizeIndices @ expr, "SHA256"],
-        Hash[ToString[NormalizeIndices @ expr, InputForm], "SHA256"]
-    ] <> ".m"
+    Block[{$Context = "Global`", $ContextPath = {"System`", "Global`"}},
+        $TraceCacheDir <> subdir <> ToString @ If[$VersionNumber >= 13.0,
+            Hash[NormalizeIndices @ expr, "SHA256"],
+            Hash[ToString[NormalizeIndices @ expr, InputForm], "SHA256"]
+        ] <> ".m"
+    ]

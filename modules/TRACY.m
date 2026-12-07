@@ -143,6 +143,10 @@ Get[$FunKitDirectory <> "modules/TRACY/Cache.m"];
 
 Get[$FunKitDirectory <> "modules/TRACY/FORM.m"];
 
+(* form.set *)
+
+Get[$FunKitDirectory <> "modules/TRACY/FormSet.m"];
+
 (* Tools *)
 
 Get[$FunKitDirectory <> "modules/TRACY/Tools.m"];
