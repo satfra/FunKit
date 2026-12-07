@@ -14,8 +14,10 @@
                                     (used by Notation, FPrint)
       makeTemporaryFileName      -- Generates a unique temporary filename
                                     (used by Cpp, Tracing)
-      ParallelMapSerialized      -- ParallelMap with BinarySerialize round-trip
-                                    (used by BalancedMap, PMap)
+      ParallelMapSerialized      -- ParallelMap with BinarySerialize round-trip, under the
+                                    caller's $Assumptions (used by BalancedMap, PMap)
+      withCallerAssumptions      -- Runs a function under the calling kernel's $Assumptions
+                                    (used by ParallelMapSerialized)
       BalancedMap                -- Memory-efficient parallel Map over large lists
                                     (used by Truncation, Derivatives, Tracing)
       PMap                       -- Parallel Map with serialization
@@ -64,11 +66,20 @@ makeTemporaryFileName[] :=
 
 (*Balanced mapping to avoid large memory consumption in parallel processing*)
 
+(* f runs under the caller's $Assumptions: subkernels have their own (True), so a Simplify in f
+   would otherwise give a different result in parallel than in serial. *)
 ParallelMapSerialized[f_, data_, opts___] :=
-    If[$VersionNumber >= 11.1,
-        ParallelMap[f[BinaryDeserialize @ #]&, BinarySerialize /@ data, opts]
-        ,
-        ParallelMap[f, data, opts]
+    With[{g = withCallerAssumptions[f]},
+        If[$VersionNumber >= 11.1,
+            ParallelMap[g[BinaryDeserialize @ #]&, BinarySerialize /@ data, opts]
+            ,
+            ParallelMap[g, data, opts]
+        ]
+    ];
+
+withCallerAssumptions[f_] :=
+    With[{assumptions = $Assumptions},
+        Block[{$Assumptions = assumptions}, f[##]]&
     ];
 
 BalancedMap[f_, list_FEx] :=

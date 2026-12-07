@@ -145,3 +145,16 @@ AppendTo[tests, VerificationTest[
     {FunKit`FunKit::invalidArguments},
     TestID -> "FSetLoopMomentumName with no args should abort"
 ]];
+
+(**********************************************************************************
+    AnSEL: parallel maps under the caller's $Assumptions
+**********************************************************************************)
+
+(* 40 items take PMap's parallel branch whenever subkernels run *)
+AppendTo[tests, VerificationTest[
+    Block[{$Assumptions = pAssumed > 0},
+        FunKit`Private`PMap[Simplify, Table[Sqrt[pAssumed^2] + j, {j, 40}]]
+    ],
+    Table[pAssumed + j, {j, 40}],
+    TestID -> "PMap simplifies under the caller's $Assumptions"
+]];

@@ -215,3 +215,146 @@ AppendTo[tests, VerificationTest[
     String,
     TestID -> "CppForm should return a string"
 ]];
+
+(**********************************************************************************
+    COEN: Simplification bounds
+
+    Every hoisted definition is simplified before it is printed, bounded in wall time
+    (FSetSimplifyTimeLimit) and size (FSetSimplifyMaxLeafCount), with the unsimplified
+    expression as the fallback. Four definitions take the parallel branch of
+    parallelSimplify whenever subkernels are running, which checks that the bounds reach
+    the subkernels.
+**********************************************************************************)
+
+AppendTo[tests, VerificationTest[
+    CheckAbort[FunKit`FSetSimplifyTimeLimit[-1], "AbortTriggered"],
+    "AbortTriggered",
+    {FunKit`FunKit::invalidArguments},
+    TestID -> "FSetSimplifyTimeLimit with negative value should abort"
+]];
+
+AppendTo[tests, VerificationTest[
+    CheckAbort[FunKit`FSetSimplifyMaxLeafCount[2.5], "AbortTriggered"],
+    "AbortTriggered",
+    {FunKit`FunKit::invalidArguments},
+    TestID -> "FSetSimplifyMaxLeafCount with non-integer should abort"
+]];
+
+AppendTo[tests, VerificationTest[
+    (FunKit`FSetSimplifyTimeLimit[Infinity]; FunKit`FSetSimplifyMaxLeafCount[Infinity]; FunKit`FSetSimplifyTimeLimit[0.5]; True),
+    True,
+    TestID -> "Simplification bound setters accept valid values"
+]];
+
+FunKit`FSetSimplifyTimeLimit[10];
+
+FunKit`FSetSimplifyMaxLeafCount[10000];
+
+boundTestHeads = {fBound1, fBound2, fBound3, fBound4};
+
+(* (zeta + j)^2 - zeta^2 - 2 j zeta simplifies to j^2 *)
+boundTestExpr = Sum[boundTestHeads[[j]][(zeta + j)^2 - zeta^2 - 2 j zeta] y^j, {j, 1, 4}];
+
+AppendTo[tests, VerificationTest[
+    StringContainsQ[FunKit`CppCode[boundTestExpr], "zeta"],
+    False,
+    TestID -> "Definitions are simplified below the leaf ceiling"
+]];
+
+AppendTo[tests, VerificationTest[
+    Module[{code},
+        FunKit`FSetSimplifyMaxLeafCount[5];
+        code = FunKit`CppCode[boundTestExpr];
+        FunKit`FSetSimplifyMaxLeafCount[10000];
+        StringCount[code, "zeta"] >= 4
+    ],
+    True,
+    {FunKit`FunKit::unsimplified},
+    TestID -> "Definitions above the leaf ceiling are emitted unsimplified"
+]];
+
+(* Nested radicals of branch energies over near-cancelling differences of squares, ~2500
+   leaves each. Unbounded, Simplify takes more than a minute on expressions of this kind. *)
+branchEnergy[i_, s_] := Sqrt[(q + s i k)^2 + Symbol["mass" <> ToString[i]]^2 + T^2 (2 i + 1)^2];
+
+pathologicalSum[seed_] :=
+    BlockRandom[
+        Sum[
+            RandomInteger[{1, 9}] / RandomInteger[{1, 9}] *
+            (Sqrt[branchEnergy[i, 1] + branchEnergy[j, -1]] - Sqrt[branchEnergy[j, 1] + branchEnergy[i, -1]]) /
+            ((branchEnergy[i, 1]^2 - branchEnergy[j, -1]^2) (branchEnergy[i, 1] + branchEnergy[j, 1] - Sqrt[branchEnergy[i, -1]^2 + branchEnergy[j, -1]^2])),
+            {i, 1, 4}, {j, 1, 4}
+        ],
+        RandomSeeding -> seed
+    ];
+
+AppendTo[tests, VerificationTest[
+    Module[{code},
+        FunKit`FSetSimplifyTimeLimit[1];
+        code = TimeConstrained[FunKit`CppCode[Sum[boundTestHeads[[j]][pathologicalSum[j]], {j, 1, 4}]], 60, $TimedOut];
+        FunKit`FSetSimplifyTimeLimit[10];
+        {code === $TimedOut, StringQ[code] && StringCount[code, "fBound"] >= 4}
+    ],
+    {False, True},
+    {FunKit`FunKit::unsimplified},
+    TestID -> "Simplification of pathological definitions is bounded in time"
+]];
+
+(* Subkernels simplify under the caller's $Assumptions; four expressions take the parallel
+   branch whenever subkernels run. *)
+AppendTo[tests, VerificationTest[
+    Block[{$Assumptions = pAssumed > 0},
+        FunKit`Private`parallelSimplify[{Sqrt[pAssumed^2], Sqrt[pAssumed^2] + 1, 2 Sqrt[pAssumed^2], Sqrt[pAssumed^2]^3}]
+    ],
+    {pAssumed, 1 + pAssumed, 2 pAssumed, pAssumed^3},
+    TestID -> "parallelSimplify simplifies under the caller's $Assumptions"
+]];
+
+(**********************************************************************************
+    COEN: kernel splitting through additive heads
+**********************************************************************************)
+
+AppendTo[tests, VerificationTest[
+    FunKit`Private`extractSummationCore[Re[a + b + c]],
+    {1, {Re[a], Re[b], Re[c]}},
+    TestID -> "extractSummationCore splits a sum inside Re"
+]];
+
+AppendTo[tests, VerificationTest[
+    FunKit`Private`extractSummationCore[2 x Conjugate[a + b]],
+    {2 x, {Conjugate[a], Conjugate[b]}},
+    TestID -> "extractSummationCore splits prefactor * Conjugate[sum]"
+]];
+
+AppendTo[tests, VerificationTest[
+    FunKit`Private`extractSummationCore[g[a + b]],
+    {1, {g[a + b]}},
+    TestID -> "extractSummationCore does not split inside an unregistered head"
+]];
+
+AppendTo[tests, VerificationTest[
+    Module[{res},
+        FunKit`FSetAdditiveHeads[{Re, Im, Conjugate, g}];
+        res = FunKit`Private`extractSummationCore[g[a + b]];
+        FunKit`FSetAdditiveHeads[{Re, Im, Conjugate}];
+        res
+    ],
+    {1, {g[a], g[b]}},
+    TestID -> "FSetAdditiveHeads registers an inert additive head"
+]];
+
+AppendTo[tests, VerificationTest[
+    CheckAbort[FunKit`FSetAdditiveHeads["Re"], "AbortTriggered"],
+    "AbortTriggered",
+    {FunKit`FunKit::invalidArguments},
+    TestID -> "FSetAdditiveHeads with a non-list should abort"
+]];
+
+AppendTo[tests, VerificationTest[
+    Block[{FunKit`Private`$codeMaxKernelTerms = 3},
+        FunKit`Private`earlySplit[{}, g[a + b + c + d]]["Split"]
+    ],
+    False,
+    {FunKit`FunKit::wrappedSum},
+    TestID -> "earlySplit reports a large sum it cannot split"
+]];

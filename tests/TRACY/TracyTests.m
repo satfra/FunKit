@@ -354,4 +354,57 @@ If[$FORMAvailable,
             TestID -> "FormTrace: Exp[...] in FTerm argument survives FORM round-trip (FORM)"
         ]
     ];
+
+    (* FEx terms are traced on parallel subkernels, which have not loaded the package a
+       symbol comes from. Traced terms and terms read from the trace cache must come back
+       with the main kernel's symbols, both for a package context on $ContextPath and for a
+       context off it. Each FormTrace runs twice: a fresh trace, then a cache read. *)
+    Scan[
+        Apply @ Function[{cacheName, context},
+            With[{testID = "FormTrace: FEx traced and cache-read on subkernels keeps " <> context <> " symbols (FORM)"},
+                AppendTo[
+                    tests
+                    ,
+                    VerificationTest[
+                        Block[{$ContextPath = Prepend[$ContextPath, "FunKitTestContexts`"]},
+                            With[{d = Symbol[context <> "ctxDressing"]},
+                                Module[{terms, expected, results},
+                                    FSetCacheDirectory[FileNameJoin[{$TemporaryDirectory, "FunKitTestCacheContexts"}]];
+                                    FClearTraceCache[];
+                                    terms = FEx[FTerm[2, d[p], vec[p, mu], vec[p, mu]], FTerm[3, d[p] d[q], vec[p, mu], vec[q, mu]]];
+                                    expected = {2 d[p] sp[p, p], 3 d[p] d[q] sp[p, q]};
+                                    results = CheckAbort[Table[{FormTrace[cacheName, terms], FormTrace[terms]}, {2}], $Aborted];
+                                    FClearTraceCache[];
+                                    FSetCacheDirectory[];
+                                    If[results === ConstantArray[expected, {2, 2}], True, results]
+                                ]
+                            ]
+                        ]
+                        ,
+                        True
+                        ,
+                        TestID -> testID
+                    ]
+                ]
+            ]
+        ]
+        ,
+        {{"contextsOnPath", "FunKitTestContexts`"}, {"contextsOffPath", "FunKitTestHidden`"}}
+    ];
+];
+
+(* The TRACY parallel maps (FEx FormTrace, FIterativelySum, FDiagramSimplify) run their
+   function through inCallerEnvironment, so subkernels simplify under the caller's $Assumptions. *)
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Block[{$Assumptions = pAssumed > 0},
+            ParallelMap[FunKit`Private`inCallerEnvironment[Simplify], {Sqrt[pAssumed^2], 2 Sqrt[pAssumed^2]}]
+        ]
+        ,
+        {pAssumed, 2 pAssumed}
+        ,
+        TestID -> "inCallerEnvironment simplifies under the caller's $Assumptions on subkernels"
+    ]
 ];
