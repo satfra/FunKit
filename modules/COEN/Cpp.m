@@ -672,7 +672,7 @@ CppCode[equation_, OptionsPattern[]] :=
 
 (* The return statement of a kernel with several outputs; `values` are C++ expressions. *)
 multiReturnStatement[multiReturn_String, values_List] :=
-    "return " <> multiReturn <> "(" <> StringRiffle[values, ", "] <> ");";
+    boundedStatement["return ", multiReturn <> "(" <> StringRiffle[values, ", "] <> ")", ";", "_ret"];
 
 cppCode[equation_, transform_, multiReturn_] :=
     Module[{optimized, varNames, definitions, returnStatement, multi, nOut, transforms},
@@ -752,7 +752,7 @@ cppCode[equation_, transform_, multiReturn_] :=
                             (* an output with no terms in this block (0) gets no line *)
                             accLines = StringJoin @ Table[
                                 If[terms[[j]] === 0, "",
-                                    accNames[[j]] <> " += " <> stripQuotedNames[CppForm[terms[[j]]], blockNames] <> ";\n"],
+                                    boundedStatement[accNames[[j]] <> " += ", stripQuotedNames[CppForm[terms[[j]]], blockNames], ";", accNames[[j]]] <> "\n"],
                                 {j, nOut}];
                             "{ // subkernel " <> ToString[i] <> "\n" <> localDefs <> accLines <> "}\n"
                         ]
@@ -1124,7 +1124,7 @@ makeCppFunctionSplit[expr_, opts : OptionsPattern[MakeCppFunctionSplit]] :=
                             localCode = stripQuotedNames[formatDefinitions[subKernels[[i]]["Definitions"]], allNames];
                             termsCode = stripQuotedNames[CppForm[subKernels[[i]]["Terms"]], allNames];
                             subParams = Join[params, Map[<|"Name" -> #, "Type" -> "auto", "Const" -> True, "Reference" -> True|>&, usedShared]];
-                            subBody = prologue <> "\n" <> localCode <> "return " <> termsCode <> ";";
+                            subBody = prologue <> "\n" <> localCode <> boundedStatement["return ", termsCode, ";", "_ret"];
                             MakeCppFunction["Name" -> name <> "_sub" <> ToString[i], "Parameters" -> subParams,
                                 "Prefix" -> decorator, "Return" -> "auto", "Body" -> subBody]
                         ]
@@ -1152,7 +1152,7 @@ makeCppFunctionSplit[expr_, opts : OptionsPattern[MakeCppFunctionSplit]] :=
                     Module[{localDefs, termsCode, subBody},
                         localDefs = stripQuotedNames[formatDefinitions[subKernels[[i]]["Definitions"]], allNames];
                         termsCode = stripQuotedNames[CppForm[subKernels[[i]]["Terms"]], allNames];
-                        subBody = prologue <> "\n" <> sharedCode <> localDefs <> "return " <> termsCode <> ";";
+                        subBody = prologue <> "\n" <> sharedCode <> localDefs <> boundedStatement["return ", termsCode, ";", "_ret"];
                         MakeCppFunction["Name" -> name <> "_sub" <> ToString[i], "Parameters" -> params,
                             "Prefix" -> decorator, "Return" -> "auto", "Body" -> subBody]
                     ]

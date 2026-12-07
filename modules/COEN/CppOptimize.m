@@ -20,6 +20,9 @@
                                     (used by Cpp, Julia)
       formatReturnStatement      -- Formats a return statement
                                     (used by Cpp)
+      boundedStatement           -- Emits one statement, as partial results if it exceeds
+                                    $codeMaxStatementDepth/$codeMaxStatementLength
+                                    (used by Cpp)
       stripQuotedNames           -- Removes quotes around CSE variable names
                                     (used by Cpp, Julia)
       getAllVarNames             -- Extracts all variable names from optimized result
@@ -534,6 +537,8 @@ hoistTranscendentals[expr_] :=
    If expr = prefactor * Plus[terms...], returns {prefactor, {term1, term2, ...}}.
    If expr = Plus[terms...], returns {1, {term1, term2, ...}}.
    When multiple Plus factors exist in a Times, selects the largest by LeafCount.
+   If expr = h[sum] with h in $codeAdditiveHeads, returns {1, {h[term1], h[term2], ...}}, and
+   for prefactor * h[sum] {prefactor, {h[term1], ...}}.
    Otherwise returns {1, {expr}} (single-term, no splitting possible). *)
 
 extractSummationCore[expr_] :=
@@ -555,7 +560,25 @@ extractSummationCore[expr_] :=
                     prefactors = Delete[factors, bestPos];
                     Return[{Times @@ prefactors, List @@ innerPlus}]
                 ];
+                (* Times[prefactors..., h[sum]] with an additive head h, e.g. 2 Re[sum] *)
+                plusPositions = Flatten @ Position[factors, h_[_] /; MemberQ[$codeAdditiveHeads, h], {1}, Heads -> False];
+                If[Length[plusPositions] > 0,
+                    bestPos = First @ MaximalBy[plusPositions, LeafCount[factors[[#]]]&];
+                    innerPlus = Last @ extractSummationCore[factors[[bestPos]]];
+                    If[Length[innerPlus] > 1,
+                        Return[{Times @@ Delete[factors, bestPos], innerPlus}]
+                    ]
+                ];
             ];
+        ];
+        (* h[sum] with an additive head h: split inside it, h[pf (a + b)] == h[pf a] + h[pf b] *)
+        If[MatchQ[expr, h_[_] /; MemberQ[$codeAdditiveHeads, h]],
+            Module[{pf, terms},
+                {pf, terms} = extractSummationCore[First[expr]];
+                If[Length[terms] > 1,
+                    Return[{1, Map[Head[expr][pf * #]&, terms]}]
+                ]
+            ]
         ];
         (* No Plus found — single term *)
         {1, {expr}}
@@ -585,6 +608,8 @@ splitDeep[term_, level_Integer] :=
         ]
     ];
 
+FunKit::wrappedSum = "The expression exceeds the sub-kernel limit, but its sum is wrapped in `1`[...] and is emitted as one kernel. If `1` distributes over sums, register it with FSetAdditiveHeads.";
+
 earlySplit[interpDefs_, expr_] :=
     Module[
         {prefactor, terms, numTerms, exprComplexity, totalWeight, chunkSize, chunks, subKernelData, interpNames, interpsByName}
@@ -601,6 +626,10 @@ earlySplit[interpDefs_, expr_] :=
         totalWeight = Length[interpDefs] + exprComplexity;
         chunkSize = $codeMaxKernelTerms;
         FunKitDebug[2, "Early split check: ", numTerms, " terms (split level ", $kernelSplitLevel, "), LeafCount ", exprComplexity, ", ", Length[interpDefs], " interp defs, total weight ", totalWeight, " vs threshold ", chunkSize];
+        (* Too large, but a one-argument head around the sum blocks the split *)
+        If[numTerms <= 1 && totalWeight > chunkSize,
+            Replace[expr, (h_[_Plus] | Times[___, h_[_Plus], ___]) :> Message[FunKit::wrappedSum, h]]
+        ];
         (* Below threshold or cannot split — single kernel *)
         If[(totalWeight <= chunkSize && numTerms <= chunkSize) || numTerms <= 1,
             Return[<|"Split" -> False, "Expr" -> expr, "SharedDefs" -> interpDefs|>]
@@ -983,6 +1012,269 @@ optimizeExpression[equation_] :=
     ];
 
 (**********************************************************************************
+    Statement Bounds
+    Compilers fail on single statements, whatever the file size: clang rejects or crashes on
+    deeply nested brackets, and one multi-megabyte statement exhausts g++'s memory. fmaRestructure
+    turns a sum of N products into an fma chain N levels deep, so a large kernel exceeds both.
+    boundedStatement emits a statement with more than $codeMaxStatementDepth nested brackets
+    or more than $codeMaxStatementLength characters as a sequence of `const auto` partial
+    results, each within both bounds.
+
+    Only subexpressions that C++ evaluates as a unit anyway are named: a call `f<..>(...)`,
+    a parenthesized group, an argument of a call, and a leading run `t1 + ... + tk` of a sum
+    (a sum associates to the left). An fma chain is cut into partial chains evaluated innermost
+    first. Order and grouping of every operation are unchanged and no multiplication is named
+    apart from the addition it feeds, so the result is bitwise the same, also where the compiler
+    contracts a * b + c into an fma. Substituting the definitions back reproduces the statement
+    character for character.
+**********************************************************************************)
+
+(* One pass over the statement codes `c` (string literals blanked by the caller). Per bracket `(`
+   or `{`, in opening order: its position, the position of its closing bracket, the enclosing
+   bracket (0 at top level), its nesting level and the deepest level inside it. Then per comma
+   the bracket whose arguments it separates. *)
+
+scanBrackets =
+    Compile[{{c, _Integer, 1}, {nb, _Integer}, {nc, _Integer}},
+        Module[{open = Table[0, {nb}], close = Table[0, {nb}], parent = Table[0, {nb}], level = Table[0, {nb}],
+                deepest = Table[0, {nb}], owner = Table[0, {nc}], stack = Table[0, {nb + 1}], sp = 0, k = 0, j = 0, top = 0},
+            Do[
+                Which[
+                    c[[i]] == 40 || c[[i]] == 123,
+                        k++;
+                        open[[k]] = i;
+                        If[sp > 0,
+                            parent[[k]] = stack[[sp]]
+                        ];
+                        sp++;
+                        stack[[sp]] = k;
+                        level[[k]] = sp;
+                        deepest[[k]] = sp
+                    ,
+                    c[[i]] == 41 || c[[i]] == 125,
+                        top = stack[[sp]];
+                        close[[top]] = i;
+                        sp--;
+                        If[sp > 0,
+                            deepest[[stack[[sp]]]] = Max[deepest[[stack[[sp]]]], deepest[[top]]]
+                        ]
+                    ,
+                    c[[i]] == 44,
+                        j++;
+                        If[sp > 0,
+                            owner[[j]] = stack[[sp]]
+                        ]
+                ]
+                ,
+                {i, Length[c]}
+            ];
+            Join[open, close, parent, level, deepest, owner]
+        ]
+    ];
+
+(* Codes of a statement with every character inside a string literal set to 0, and the bracket
+   nesting level after each character. *)
+
+statementCodes[s_String] :=
+    Module[{codes = ToCharacterCode[s], c},
+        c = codes * (1 - Mod[Accumulate[1 - Unitize[codes - 34]], 2]);
+        {c, Accumulate[(1 - Unitize[c - 40]) + (1 - Unitize[c - 123]) - (1 - Unitize[c - 41]) - (1 - Unitize[c - 125])]}
+    ];
+
+(* For each of the sorted positions `ps`, the index of the piece it falls into when the text is
+   cut at the sorted positions `seps` (1 = before the first cut). *)
+
+pieceIndex[seps_List, ps_List] :=
+    Ordering[Ordering[Join[seps, ps]]][[Length[seps] + 1 ;;]] - Range[Length[ps]] + 1;
+
+(* {defs, residual}: the partial results {name, code} in evaluation order and the statement's
+   right-hand side in terms of them. Every code has at most `target` characters and maxDepth
+   nested brackets (one term of a sum longer than `target` stays whole). *)
+
+splitStatement[rhs_String, stem_String, target_, maxDepth_] :=
+    Module[{c, depthAt, n, nb, scan, open, close, parent, level, deepest, owner, commaPos, start, kind, rawLen, resLen,
+            resDepth, marks, kidsOf, commasOf, nameLen, items = Internal`Bag[], additiveOps = None, hoistNode, nodeLen, hoistLargest,
+            doSlot, doNode, dirty, names, kidsOfItem, stack, codeOf, calls},
+        {c, depthAt} = statementCodes[rhs];
+        n = Length[c];
+        If[n === 0 || depthAt[[-1]] =!= 0 || Min[depthAt] < 0,
+            Return[{{}, rhs}, Module]
+        ];
+        (* call heads `name(`, `name<...>(` or `obj.name(`; a comma in their template arguments
+           separates no call arguments *)
+        calls = Select[StringPosition[rhs, RegularExpression["[A-Za-z_][\\w.:]*(?:<[^<>()\"]*>)?\\("], Overlaps -> False], c[[#[[2]]]] == 40&];
+        Scan[(c[[#[[1]] ;; #[[2]]]] *= Unitize[c[[#[[1]] ;; #[[2]]]] - 44])&, calls];
+        nb = Total[(1 - Unitize[c - 40]) + (1 - Unitize[c - 123])];
+        scan = scanBrackets[c, nb, Total[1 - Unitize[c - 44]]];
+        {open, close, parent, level, deepest} = Table[scan[[i nb + 1 ;; (i + 1) nb]], {i, 0, 4}];
+        owner = scan[[5 nb + 1 ;;]];
+        commaPos = Pick[Range[n], c, 44];
+        (* kind: 1 call, 2 parenthesized group, 3 braced list (only ever named element-wise); a
+           call starts at its head *)
+        start = open;
+        kind = 2 + (1 - Unitize[c[[open]] - 123]);
+        If[calls =!= {},
+            With[{ks = Lookup[AssociationThread[open, Range[nb]], calls[[All, 2]]]},
+                start[[ks]] = calls[[All, 1]];
+                kind[[ks]] = 1
+            ]
+        ];
+        rawLen = close - start + 1;
+        resLen = rawLen;
+        resDepth = deepest - level + 1;
+        marks = ConstantArray[0, nb];
+        nameLen = StringLength[stem] + 2 + IntegerLength[n];
+        hoistNode[k_] :=
+            (
+                Internal`StuffBag[items, {start[[k]], close[[k]]}];
+                marks[[k]] = 1
+            );
+        (* current length of nodes: their name if named *)
+        nodeLen[ks_] :=
+            resLen[[ks]] + marks[[ks]] (nameLen - resLen[[ks]]);
+        (* name the longest of the nodes `cands` until `len` is at most `limit`; returns the new length *)
+        hoistLargest[cands_, len0_, limit_] :=
+            Module[{len = len0},
+                Do[
+                    If[len <= limit || resLen[[k]] <= nameLen,
+                        Break[]
+                    ];
+                    hoistNode[k];
+                    len -= resLen[[k]] - nameLen
+                    ,
+                    {k, SortBy[Select[cands, kind[[#]] =!= 3 && marks[[#]] === 0&], -resLen[[#]]&]}
+                ];
+                len
+            ];
+        (* One expression: an argument, a group's content or the whole right-hand side, at bracket
+           level lvl, containing the nodes `kids`. Returns {length, depth, first, last} after naming. *)
+        doSlot[a0_, b0_, lvl_, kids_] :=
+            Module[{a = a0, b = b0, len, ops},
+                While[a <= b && c[[a]] == 32, a++];
+                While[b >= a && c[[b]] == 32, b--];
+                If[a > b,
+                    Return[{0, 0, a, b}, Module]
+                ];
+                len = b - a + 1 - Total[rawLen[[kids]] - resLen[[kids]]];
+                Scan[
+                    (hoistNode[#]; len -= resLen[[#]] - nameLen)&,
+                    Select[kids, kind[[#]] =!= 3 && resDepth[[#]] >= maxDepth&]
+                ];
+                If[len > target,
+                    If[additiveOps === None,
+                        additiveOps = Select[StringPosition[rhs, " + " | " - ", Overlaps -> False][[All, 1]], c[[# + 1]] =!= 0&]
+                    ];
+                    ops = Pick[additiveOps, UnitStep[additiveOps - a] UnitStep[b - additiveOps], 1];
+                    ops = Pick[ops, depthAt[[ops]], lvl];
+                    len =
+                        If[ops === {},
+                            hoistLargest[kids, len, target]
+                            ,
+                            (* a sum: name leading runs of terms, after shortening every term that
+                               cannot share a statement with a name. The first run has two terms or
+                               more: a lone product `a * b` named apart from `a * b + c * d` would
+                               change which multiplication a contracting compiler fuses into the add. *)
+                            Module[{termOf, termLen, limit, cur},
+                                termOf = pieceIndex[ops, open[[kids]]];
+                                termLen = Differences[Join[{a - 3}, ops, {b + 1}]] - 3 -
+                                    Lookup[GroupBy[Transpose[{termOf, rawLen[[kids]] - nodeLen[kids]}], First -> Last, Total],
+                                        Range[Length[ops] + 1], 0];
+                                Do[
+                                    limit = If[t <= 2, Floor[(target - nameLen - 3) / 2], target - nameLen - 3];
+                                    If[termLen[[t]] > limit,
+                                        termLen[[t]] = hoistLargest[Pick[kids, termOf, t], termLen[[t]], limit]
+                                    ]
+                                    ,
+                                    {t, Length[termLen]}
+                                ];
+                                cur = termLen[[1]];
+                                Do[
+                                    If[t > 2 && cur + 3 + termLen[[t]] > target,
+                                        Internal`StuffBag[items, {a, ops[[t - 1]] - 1}];
+                                        cur = nameLen
+                                    ];
+                                    cur += 3 + termLen[[t]]
+                                    ,
+                                    {t, 2, Length[termLen]}
+                                ];
+                                cur
+                            ]
+                        ]
+                ];
+                {len, Max[0, resDepth[[Select[kids, marks[[#]] === 0&]]]], a, b}
+            ];
+        (* A bracket node whose descendants are done: bound its arguments, then the node itself *)
+        doNode[k_] :=
+            Module[{kids = Lookup[kidsOf, k, {}], seps, slots, kidSlot, len, ds},
+                seps = commaPos[[Lookup[commasOf, k, {}]]];
+                kidSlot = pieceIndex[seps, open[[kids]]];
+                slots = MapIndexed[doSlot[#1[[1]] + 1, #1[[2]] - 1, level[[k]], Pick[kids, kidSlot, #2[[1]]]]&,
+                    Partition[Join[{open[[k]]}, seps, {close[[k]]}], 2, 1]];
+                len = rawLen[[k]] - Total[slots[[All, 4]] - slots[[All, 3]] + 1 - slots[[All, 1]]];
+                ds = slots[[All, 2]];
+                (* name arguments: of a braced list to keep it below the bound (it cannot be named
+                   itself), of a call that is too long; never an argument that is a braced list *)
+                Do[
+                    If[c[[slots[[j, 3]]]] =!= 123 && slots[[j, 1]] > nameLen &&
+                            ((kind[[k]] === 3 && ds[[j]] >= maxDepth - 1) || (kind[[k]] =!= 2 && len > target)),
+                        Internal`StuffBag[items, slots[[j, 3 ;; 4]]];
+                        len -= slots[[j, 1]] - nameLen;
+                        ds[[j]] = 0
+                    ]
+                    ,
+                    {j, If[kind[[k]] === 3, Range[Length[slots]], Ordering[slots[[All, 1]], All, Greater]]}
+                ];
+                resLen[[k]] = len;
+                resDepth[[k]] = 1 + Max[0, ds]
+            ];
+        (* nodes that need work, inner ones first; all others are kept as they are *)
+        dirty = Select[Range[nb], rawLen[[#]] > target || resDepth[[#]] > maxDepth - If[kind[[#]] === 3, 1, 0]&];
+        kidsOf = PositionIndex[parent];
+        commasOf = PositionIndex[owner];
+        Scan[doNode, SortBy[dirty, close[[#]]&]];
+        doSlot[1, n, 0, Lookup[kidsOf, 0, {}]];
+        (* Emit: inner definitions first; each code is its range with the ranges of the
+           definitions directly inside replaced by their names. *)
+        items = SortBy[DeleteDuplicates[Internal`BagPart[items, All]], {#[[2]]&, -#[[1]]&}];
+        names = Table[stem <> "_p" <> ToString[i], {i, Length[items]}];
+        kidsOfItem = Association[0 -> {}];
+        stack = {0};
+        Do[
+            While[stack[[-1]] =!= 0 && items[[stack[[-1]], 2]] < items[[i, 1]],
+                stack = Most[stack]
+            ];
+            kidsOfItem[stack[[-1]]] = Append[Lookup[kidsOfItem, stack[[-1]], {}], i];
+            AppendTo[stack, i]
+            ,
+            {i, SortBy[Range[Length[items]], {items[[#, 1]]&, -items[[#, 2]]&}]}
+        ];
+        codeOf[{s_, e_}, ks_] :=
+            StringJoin @ Riffle[
+                StringTake[rhs, Partition[Join[{s}, Flatten[Map[{#[[1]] - 1, #[[2]] + 1}&, items[[ks]]]], {e}], 2]],
+                names[[ks]]];
+        {
+            Table[{names[[i]], codeOf[items[[i]], Lookup[kidsOfItem, i, {}]]}, {i, Length[items]}],
+            codeOf[{1, n}, kidsOfItem[0]]
+        }
+    ];
+
+(* `lhs <> rhs <> end`, preceded by the partial results of rhs if the statement exceeds a bound.
+   `stem` names the partial results (stem_p1, stem_p2, ...): unique in the statement's scope. *)
+
+boundedStatement[lhs_String, rhs_String, end_String, stem_String] :=
+    Module[{maxLen = $codeMaxStatementLength, maxDepth = $codeMaxStatementDepth, defs, residual},
+        If[StringLength[lhs] + StringLength[rhs] + StringLength[end] <= maxLen &&
+                (StringLength[rhs] <= maxDepth || Max[0, Last[statementCodes[rhs]]] <= maxDepth),
+            Return[lhs <> rhs <> end, Module]
+        ];
+        {defs, residual} = splitStatement[rhs, stem,
+            maxLen - Max[StringLength[lhs] + StringLength[end],
+                StringLength["const auto  = ();"] + StringLength[stem] + 2 + IntegerLength[StringLength[rhs]]],
+            maxDepth];
+        StringJoin[Map["const auto " <> #[[1]] <> " = " <> #[[2]] <> ";\n"&, defs]] <> lhs <> residual <> end
+    ];
+
+(**********************************************************************************
     Formatting: Convert optimized result to C++ code string
 **********************************************************************************)
 
@@ -998,13 +1290,13 @@ formatDefinitions[defs_] :=
    list each time, so the per-call install was over half of CppForm's total cost. *)
         result =
             withCppFormRules[
-                StringJoin @ Table["const auto " <> defs[[i, 1]] <> " = " <> cppFormBatched[simplifiedExprs[[i]]] <> ";\n", {i, 1, Length[defs]}]
+                StringJoin @ Table[boundedStatement["const auto " <> defs[[i, 1]] <> " = ", cppFormBatched[simplifiedExprs[[i]]], ";", defs[[i, 1]]] <> "\n", {i, 1, Length[defs]}]
             ];
         result <> "\n"
     ];
 
 formatReturnStatement[expr_] :=
-    "  return " <> CppForm[expr] <> ";";
+    boundedStatement["  return ", CppForm[expr], ";", "_ret"];
 
 (* One pass over the code with an O(1) membership test, not one StringReplace rule per name.
    The rule-list form costs O(|code| * |names|), and BOTH grow with the flow: `names` is every

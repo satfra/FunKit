@@ -140,6 +140,24 @@ Sets the LeafCount above which code generation uses Simplify instead of FullSimp
 during simplification of definitions. Larger limit = more aggressive (slower)
 simplification. Default 100."
 
+FSetSimplifyTimeLimit::usage = "FSetSimplifyTimeLimit[t]
+Sets the wall-clock time in seconds allowed for simplifying one definition during code
+generation; a definition that is not simplified within it is emitted unsimplified, with a
+FunKit::unsimplified message. Such a definition has the same value but may keep removable
+singularities (e.g. 0/0 at p = 0) that Simplify under $Assumptions would cancel. Infinity
+removes the bound. Default 10."
+
+FSetSimplifyMaxLeafCount::usage = "FSetSimplifyMaxLeafCount[n]
+Sets the LeafCount above which code generation does not attempt to simplify a definition
+and emits it unsimplified, with a FunKit::unsimplified message. Guards against single simplification steps the time limit
+cannot interrupt. Infinity removes the bound. Default 10000."
+
+FSetAdditiveHeads::usage = "FSetAdditiveHeads[{h1, h2, ...}]
+Sets the heads h with h[a + b] == h[a] + h[b]. A flow expression wrapped in one of them,
+e.g. Re[sum], is split into sub-kernels term by term, h[a] + h[b] + ...; any other head
+around the sum prevents splitting. Register inert stand-ins such as real[...] here.
+Default {Re, Im, Conjugate}."
+
 (* ::Section:: *)
 
 (*Begin Private*)

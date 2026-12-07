@@ -9,11 +9,15 @@
       FSetCodePrecision          -- Sets code precision ("single" or "double"); "single" prints
                                     float literals (0.5f, 2.f) and complex<float>
       FSetFullSimplifyLimit      -- LeafCount above which Simplify replaces FullSimplify
+      FSetSimplifyTimeLimit      -- Wall-clock seconds allowed per simplification
+      FSetSimplifyMaxLeafCount   -- LeafCount above which nothing is simplified
+      FSetAdditiveHeads          -- Heads the kernel splitter splits a sum inside
 
     Internal:
       parallelSimplify           -- Parallel simplify (FullSimplify for small exprs,
-                                    Simplify above $codeFullSimplifyMaxLeafCount) with
-                                    automatic serial fallback
+                                    Simplify above $codeFullSimplifyMaxLeafCount, nothing
+                                    above $codeSimplifyMaxLeafCount; each call bounded by
+                                    $codeSimplifyTimeLimit) with automatic serial fallback
                                     (used by Cpp, CppOptimize, Fortran, Julia)
 
     Variables:
@@ -25,11 +29,19 @@
       $codeFastMath              -- Fast math intrinsics toggle (default False)
       $codePrecision             -- "single" or "double" (default "double")
       $codeMaxKernelTerms        -- Max terms per sub-kernel (default 500)
+      $codeAdditiveHeads         -- Heads h with h[a + b] == h[a] + h[b], through which the
+                                    kernel splitter splits (default {Re, Im, Conjugate})
       $codeFormatStatementLimit  -- Max chars before disabling clang-format
       $codeFMARestructure        -- FMA pattern restructuring toggle (default True)
+      $codeMaxStatementDepth     -- Max nested brackets in one emitted C++ statement (default 200)
+      $codeMaxStatementLength    -- Max characters of one emitted C++ statement (default 50000)
       $codeParallelThreshold     -- Min items for parallel evaluation (default 4)
       $codeFullSimplifyMaxLeafCount -- LeafCount above which Simplify replaces
                                     FullSimplify in parallelSimplify (default 100)
+      $codeSimplifyTimeLimit     -- Wall-clock seconds per simplification in parallelSimplify,
+                                    unsimplified on timeout (default 10)
+      $codeSimplifyMaxLeafCount  -- LeafCount above which parallelSimplify leaves an
+                                    expression unsimplified (default 10000)
 **********************************************************************************)
 
 (**********************************************************************************
@@ -83,11 +95,41 @@ $codeParallelThreshold = 4;
 
 $codeFullSimplifyMaxLeafCount = 100;
 
+(* Bounds on each simplification: unbounded, one Simplify of a badly conditioned definition
+   (nested radicals over near-cancelling differences of squares) runs for minutes or longer.
+   TimeConstrained bounds the whole call (Simplify's TimeConstraint caps single transformations
+   only), but interrupts only where the kernel polls for aborts; hence the leaf ceiling, above
+   which nothing is simplified. A definition left unsimplified has the same value, but may keep
+   a removable singularity that Simplify under $Assumptions would cancel (0/0 at p = 0), so each
+   one is reported (FunKit::unsimplified). Tunable via FSetSimplifyTimeLimit and
+   FSetSimplifyMaxLeafCount. *)
+
+$codeSimplifyTimeLimit = 10;
+
+$codeSimplifyMaxLeafCount = 10000;
+
+FunKit::unsimplified = "`1` of `2` definitions are emitted unsimplified (more than `3` leaves, or more than `4` s to simplify): `5`. Their value is the same, but a removable singularity that Simplify under $Assumptions would cancel (e.g. 0/0 at p = 0) stays in the code. Raise the bounds with FSetSimplifyMaxLeafCount and FSetSimplifyTimeLimit.";
+
 parallelSimplify[exprs_List] :=
-(* Bake the limit in as a literal so the mapped function carries no FunKit-context
-   dependency onto subkernels (only LeafCount/Simplify/FullSimplify, all built-in). *)
-    With[{lim = $codeFullSimplifyMaxLeafCount},
-        With[{simplifyOne = (If[LeafCount[#] > lim, Simplify[#], FullSimplify[#]]&)},
+(* The limits and the caller's $Assumptions are baked in as literals: subkernels have neither
+   the FunKit variables nor the caller's $Assumptions, and without the assumptions they could
+   not simplify e.g. Sqrt[p^2] to p, so the code would depend on whether subkernels run. *)
+    With[{lim = $codeFullSimplifyMaxLeafCount, maxLeaves = $codeSimplifyMaxLeafCount, time = $codeSimplifyTimeLimit, assumptions = $Assumptions},
+        With[{simplifyOne =
+                (Block[{$Assumptions = assumptions},
+                    With[{n = LeafCount[#]},
+                        Which[
+                            n > maxLeaves,
+                                unsimplified[#]
+                            ,
+                            n > lim,
+                                TimeConstrained[Simplify[#], time, unsimplified[#]]
+                            ,
+                            True,
+                                TimeConstrained[FullSimplify[#], time, unsimplified[#]]
+                        ]
+                    ]
+                ]&)},
             (* Profiling: record the size distribution that drives the cost. Guarded by
                the master switch, so it is completely inert (no LeafCount sweep) unless
                ResetCodegenProfile[] has been called. See PrintCodegenProfile. *)
@@ -95,18 +137,26 @@ parallelSimplify[exprs_List] :=
                 Module[{lcs = LeafCount /@ exprs},
                     $ProfileCgSimplifyCount += Length[exprs];
                     $ProfileCgSimplifyFull += Count[lcs, l_ /; l <= lim];
-                    $ProfileCgSimplifySimple += Count[lcs, l_ /; l > lim];
+                    $ProfileCgSimplifySimple += Count[lcs, l_ /; lim < l <= maxLeaves];
+                    $ProfileCgSimplifySkipped += Count[lcs, l_ /; l > maxLeaves];
                     $ProfileCgSimplifyTotLeaf += Total[lcs];
                     $ProfileCgSimplifyMaxLeaf = Max[$ProfileCgSimplifyMaxLeaf, If[lcs === {}, 0, Max[lcs]]];
                 ];
             ];
-            cgTimed[$ProfileCgSimplify,
-                If[Length[exprs] >= $codeParallelThreshold && Length[Kernels[]] > 0,
-                    FunKitDebug[2, "Parallelizing simplify over ", Length[exprs], " expressions on ", Length[Kernels[]], " kernels (FullSimplify <= ", lim, " leaves, else Simplify)"];
-                    ParallelMap[simplifyOne, exprs, DistributedContexts -> Automatic]
-                    ,
-                    Map[simplifyOne, exprs]
-                ]
+            Module[{results, skipped},
+                results = cgTimed[$ProfileCgSimplify,
+                    If[Length[exprs] >= $codeParallelThreshold && Length[Kernels[]] > 0,
+                        FunKitDebug[2, "Parallelizing simplify over ", Length[exprs], " expressions on ", Length[Kernels[]], " kernels (FullSimplify <= ", lim, " leaves, else Simplify; none above ", maxLeaves, " leaves; ", time, " s each)"];
+                        ParallelMap[simplifyOne, exprs, DistributedContexts -> Automatic]
+                        ,
+                        Map[simplifyOne, exprs]
+                    ]
+                ];
+                skipped = Cases[results, unsimplified[e_] :> e];
+                If[skipped =!= {},
+                    Message[FunKit::unsimplified, Length[skipped], Length[exprs], maxLeaves, time, Short[skipped, 2]]
+                ];
+                Replace[results, unsimplified[e_] :> e, {1}]
             ]
         ]
     ];
@@ -144,8 +194,8 @@ ResetCodegenProfile[] :=
         $ProfileCgFactor = 0.; $ProfileCgTranscendental = 0.; $ProfileCgFMA = 0.;
         $ProfileCgSimplify = 0.; $ProfileCgCppForm = 0.; $ProfileCgClangFormat = 0.;
         $ProfileCgSimplifyCount = 0; $ProfileCgSimplifyFull = 0;
-        $ProfileCgSimplifySimple = 0; $ProfileCgSimplifyTotLeaf = 0;
-        $ProfileCgSimplifyMaxLeaf = 0;
+        $ProfileCgSimplifySimple = 0; $ProfileCgSimplifySkipped = 0;
+        $ProfileCgSimplifyTotLeaf = 0; $ProfileCgSimplifyMaxLeaf = 0;
         $ProfileCgCppFormCount = 0; $ProfileCgClangFormatCount = 0;
         $ProfileCgTopoSort = 0.; $ProfileCgStripNames = 0.; $ProfileCgEmitScaffold = 0.;
         $ProfileCgHoistDiv = 0.;
@@ -178,7 +228,7 @@ PrintCodegenProfile[] :=
         Print["  fmaRestructure:        ", fmt[$ProfileCgFMA], " s  (", pct[$ProfileCgFMA], ")"];
         Print["  --- formatting ---"];
         Print["  parallelSimplify:      ", fmt[$ProfileCgSimplify], " s  (", pct[$ProfileCgSimplify], ")"];
-        Print["    calls/exprs:         ", $ProfileCgSimplifyCount, "  (FullSimplify: ", $ProfileCgSimplifyFull, ", Simplify: ", $ProfileCgSimplifySimple, ")"];
+        Print["    calls/exprs:         ", $ProfileCgSimplifyCount, "  (FullSimplify: ", $ProfileCgSimplifyFull, ", Simplify: ", $ProfileCgSimplifySimple, ", too large: ", $ProfileCgSimplifySkipped, ")"];
         Print["    leaf total/max:      ", $ProfileCgSimplifyTotLeaf, " / ", $ProfileCgSimplifyMaxLeaf];
         Print["  CppForm:               ", fmt[$ProfileCgCppForm], " s  (", pct[$ProfileCgCppForm], ")  [", $ProfileCgCppFormCount, " calls]"];
         Print["  stripQuotedNames:      ", fmt[$ProfileCgStripNames], " s  (", pct[$ProfileCgStripNames], ")"];
@@ -240,12 +290,29 @@ $codeMaxKernelTerms = 500;
 
 $kernelSplitLevel = 1;
 
+(* Heads that distribute over sums, h[a + b] == h[a] + h[b]. The kernel splitter splits a sum
+   wrapped in one of them term by term. *)
+
+$codeAdditiveHeads = {Re, Im, Conjugate};
+
 (* Max character length of a single C++ statement (from ; to ;) before
    clang-format is disabled for that statement to avoid OOM. *)
 
 $codeFormatStatementLimit = 1000;
 
 $codeFMARestructure = True;
+
+(* Bounds on one emitted C++ statement; a statement beyond either is emitted as `const auto`
+   partial results (boundedStatement in CppOptimize.m). Depth: clang's -fbracket-depth is 256
+   in many versions and counts the namespace, class, function and block braces around the
+   statement too; clang 22 accepts deeper nesting but crashes between 1000 and 2000 levels.
+   Length: compile memory grows superlinearly with the largest statement, not with the file
+   (g++ 13: one 5.6 MB statement exhausted 56 GB; the same algebra in statements of at most
+   68 000 characters needed 3.6 GB). Infinity disables a bound. *)
+
+$codeMaxStatementDepth = 200;
+
+$codeMaxStatementLength = 50000;
 
 (* Register-pressure-aware CSE. A subexpression is promoted to a (long-lived) CSE
    temporary only when its recompute cost EXCEEDS $cseCostThreshold; cheaper ones
@@ -353,5 +420,32 @@ FSetFullSimplifyLimit[n_Integer?Positive] :=
 FSetFullSimplifyLimit[___] :=
     (
         Message[FunKit::invalidArguments, FSetFullSimplifyLimit];
+        Abort[]
+    );
+
+FSetSimplifyTimeLimit[t_] /; t === Infinity || (NumericQ[t] && Positive[t]) :=
+    Set[$codeSimplifyTimeLimit, t];
+
+FSetSimplifyTimeLimit[___] :=
+    (
+        Message[FunKit::invalidArguments, FSetSimplifyTimeLimit];
+        Abort[]
+    );
+
+FSetSimplifyMaxLeafCount[n_] /; n === Infinity || (IntegerQ[n] && Positive[n]) :=
+    Set[$codeSimplifyMaxLeafCount, n];
+
+FSetSimplifyMaxLeafCount[___] :=
+    (
+        Message[FunKit::invalidArguments, FSetSimplifyMaxLeafCount];
+        Abort[]
+    );
+
+FSetAdditiveHeads[heads_List] /; AllTrue[heads, MatchQ[#, _Symbol]&] :=
+    Set[$codeAdditiveHeads, heads];
+
+FSetAdditiveHeads[___] :=
+    (
+        Message[FunKit::invalidArguments, FSetAdditiveHeads];
         Abort[]
     );
