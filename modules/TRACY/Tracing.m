@@ -44,11 +44,11 @@ validateTraceResult[result_] :=
 If[Head[$DistributedContexts] =!= List, $DistributedContexts = {}];
 $DistributedContexts = $DistributedContexts \[Union] {"Global`"};
 
-(* Subkernels resolve short symbol names under their own $Context and $ContextPath
-   (Global` and {System`, Global`}), while cache files and FORM input carry short names, and
-   they simplify under their own $Assumptions (True). inCallerEnvironment[f] evaluates f under
-   the contexts and $Assumptions of the kernel that called inCallerEnvironment, so subkernels
-   running it read and write names, and simplify, as the main kernel. *)
+(* Subkernels have their own $Context, $ContextPath and $Assumptions (Global`, {System`,
+   Global`}, True). Cache files and FORM input carry short symbol names, so a subkernel would
+   resolve them in the wrong contexts, and it would simplify without the caller's assumptions.
+   inCallerEnvironment[f] runs f under the contexts and $Assumptions of the kernel that calls
+   inCallerEnvironment. *)
 inCallerEnvironment[f_] :=
     With[{context = $Context, contextPath = $ContextPath, assumptions = $Assumptions},
         Block[{$Context = context, $ContextPath = contextPath, $Assumptions = assumptions}, f[##]]&

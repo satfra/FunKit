@@ -345,33 +345,34 @@ wrapLargeStatementsForClangFormat[code_String] :=
         ]
     ];
 
+(* The output lines go into a bag and the last non-empty one is tracked as it is emitted: a list
+   with AppendTo, searched backwards at every marker, is quadratic in the line count (a large kernel
+   has ~10^6 lines). *)
 fixClangFormatOffIndentation[code_String] :=
-    Module[{lines, i, indent, inOff, result},
+    Module[{lines, indent = "", inOff = False, result = Internal`Bag[], lastNonEmpty = "", emit},
+        emit[s_String] := (Internal`StuffBag[result, s]; If[StringLength[s] > 0, lastNonEmpty = s]);
         lines = StringSplit[code, "\n"];
-        result = {};
-        inOff = False;
-        indent = "";
         Do[
             Which[
-                StringStartsQ[StringTrim[lines[[i]]], "// clang-format off"],
-                    (* Determine indent from the previous non-empty formatted line *)indent = First[StringCases[SelectFirst[Reverse @ result, StringLength[#] > 0&, ""], RegularExpression["^(\\s*)"] :> "$1"], ""];
+                StringStartsQ[StringTrim[ln], "// clang-format off"],
+                    (* Determine indent from the previous non-empty formatted line *)indent = First[StringCases[lastNonEmpty, RegularExpression["^(\\s*)"] :> "$1"], ""];
                     inOff = True;
-                    AppendTo[result, indent <> "// clang-format off"]
+                    emit[indent <> "// clang-format off"]
                 ,
-                StringStartsQ[StringTrim[lines[[i]]], "// clang-format on"],
+                StringStartsQ[StringTrim[ln], "// clang-format on"],
                     inOff = False;
-                    AppendTo[result, indent <> "// clang-format on"]
+                    emit[indent <> "// clang-format on"]
                 ,
                 inOff,
-                    (* Re-indent: strip existing leading whitespace, apply detected indent *)AppendTo[result, indent <> StringReplace[lines[[i]], RegularExpression["^\\s+"] -> ""]]
+                    (* Re-indent: strip existing leading whitespace, apply detected indent *)emit[indent <> StringReplace[ln, RegularExpression["^\\s+"] -> ""]]
                 ,
                 True,
-                    AppendTo[result, lines[[i]]]
+                    emit[ln]
             ]
             ,
-            {i, 1, Length[lines]}
+            {ln, lines}
         ];
-        StringRiffle[result, "\n"]
+        StringRiffle[Internal`BagPart[result, All], "\n"]
     ];
 
 (* In-process C++ pretty-printer (default formatter).
@@ -410,36 +411,35 @@ formatCppInProcess[code_String] :=
                 StringSplit[pre, "\n"]
             ];
         depth = 0;
-        out = {};
+        (* a bag: AppendTo per line is quadratic in the line count *)
+        out = Internal`Bag[];
         inOff = False;
         Do[
-            Module[{ln = lines[[i]]},
-                Which[
-                    StringStartsQ[StringTrim[ln], "// clang-format off"],
-                        AppendTo[out, cppIndent[depth] <> "// clang-format off"];
-                        inOff = True;
-                    ,
-                    StringStartsQ[StringTrim[ln], "// clang-format on"],
-                        inOff = False;
-                        AppendTo[out, cppIndent[depth] <> "// clang-format on"];
-                    ,
-                    inOff,
-                        AppendTo[out, ln];
-                    ,
-                    True,
-                        t = StringTrim[ln];
-                        If[t === "",
-                            AppendTo[out, ""];
-                            ,
-                            AppendTo[out, cppIndent[depth - If[StringStartsQ[t, "}"], 1, 0]] <> t];
-                            depth = Max[depth + StringCount[t, "{"] - StringCount[t, "}"], 0];
-                        ];
-                ]
+            Which[
+                StringStartsQ[StringTrim[ln], "// clang-format off"],
+                    Internal`StuffBag[out, cppIndent[depth] <> "// clang-format off"];
+                    inOff = True;
+                ,
+                StringStartsQ[StringTrim[ln], "// clang-format on"],
+                    inOff = False;
+                    Internal`StuffBag[out, cppIndent[depth] <> "// clang-format on"];
+                ,
+                inOff,
+                    Internal`StuffBag[out, ln];
+                ,
+                True,
+                    t = StringTrim[ln];
+                    If[t === "",
+                        Internal`StuffBag[out, ""];
+                        ,
+                        Internal`StuffBag[out, cppIndent[depth - If[StringStartsQ[t, "}"], 1, 0]] <> t];
+                        depth = Max[depth + StringCount[t, "{"] - StringCount[t, "}"], 0];
+                    ];
             ]
             ,
-            {i, 1, Length[lines]}
+            {ln, lines}
         ];
-        fixClangFormatOffIndentation @ StringRiffle[out, "\n"]
+        fixClangFormatOffIndentation @ StringRiffle[Internal`BagPart[out, All], "\n"]
     ];
 
 (* clang-format path, kept as an opt-in fallback (FSetUseClangFormat[True]). *)
@@ -616,15 +616,37 @@ partitionLiftedDefs[defs_List] :=
    `_cse`, say `_cse7 = d1V*2.` with `d1V` appearing nowhere else. Dropping the name would lose that
    parameter's contribution to the promotion and silently deduce a narrower `_T`, which truncates
    (an AD derivative or an imaginary part) instead of failing to compile. So descend into the
-   definition. `seen` guards against revisiting a shared sub-definition. *)
+   definition. `seen` guards against revisiting a shared sub-definition.
+
+   The descent assumes a call has the type its arguments promote to. Re, Im and Abs do not: they are
+   real whatever their argument (`realValuedCall`), and descending into Re[...] would make `_T`
+   complex for a sum of real(...) terms. A real-valued call that mentions a skipped name (so cannot be
+   a leaf itself) is therefore set aside, and all calls of one head together become ONE leaf, the head
+   applied to the sum of the leaves of their arguments. That has the type of the sum of the calls (the
+   real part of a promoted type is the promotion of the real parts), and keeps the text bounded by the
+   number of distinct leaves when the splitter has distributed Re over thousands of terms. *)
+
+realValuedCall = (Re | Im | Abs)[_];
 
 accTypeLeaves[expr_, skipDefs_] :=
 (* skipAlt is built ONCE. It used to be `Alternatives @@ skipNames` inside the Which below, i.e.
    rebuilt from a list as long as the kernel's definition table at every non-arithmetic node --
    and the membership test above it was a linear MemberQ over the same list. Both are per-node
    costs in a walk over the whole sub-kernel expression, which is what made this quadratic. *)
-  Module[{bag = Internal`Bag[], walk, seen = <||>, skipNames = Keys[skipDefs], skipAlt, complexSample = None},
+  Module[{bag, walk, collect, seen, realCalls, skipNames = Keys[skipDefs], skipAlt, complexSample},
     skipAlt = Alternatives @@ skipNames;
+    (* the leaves of the expressions `es`, with their own bag, seen-set, complex sample and set-aside
+       real-valued calls: the leaves inside a real-valued call must not reach the enclosing sum *)
+    collect[es_List] :=
+      Block[{bag = Internal`Bag[], seen = <||>, complexSample = None, realCalls = Internal`Bag[]},
+        Scan[walk, es];
+        KeyValueMap[
+          With[{inner = collect[#2]}, If[inner =!= {}, Internal`StuffBag[bag, #1[Total[inner]]]]]&,
+          GroupBy[Internal`BagPart[realCalls, All], First -> Last]];
+        (* the one retained complex-coefficient sample joins the leaves so the sum promotes to complex *)
+        If[complexSample =!= None, Internal`StuffBag[bag, complexSample]];
+        DeleteDuplicates @ Internal`BagPart[bag, All]
+      ];
     walk[e_] :=
       Which[
 (* Numeric literals carry no type — EXCEPT complex ones. When every trace/leaf is real and the
@@ -641,17 +663,40 @@ accTypeLeaves[expr_, skipDefs_] :=
    treating it as opaque both loses the shrink AND drags block-scoped names into the decltype. *)
         Head[e] === Plus || Head[e] === Times || Head[e] === fmaGroup, walk /@ (List @@ e),
         Head[e] === Power, walk[e[[1]]],
+        skipNames =!= {} && MatchQ[e, realValuedCall] && !FreeQ[e, skipAlt],
+          Internal`StuffBag[realCalls, {Head[e], First[e]}],
 (* Any other call is a leaf — UNLESS it still mentions a name we are skipping, which would be
    emitted verbatim into a scope where that name does not exist. Descending is then both necessary
    and safe: the globally-hoisted calls (the ones whose type is NOT their argument's) never appear
-   inline in the terms, so anything left here is an arithmetic wrapper. *)
+   inline in the terms and the real-valued calls are set aside above, so anything left here has the
+   type its arguments promote to. *)
         skipNames =!= {} && !FreeQ[e, skipAlt], walk /@ (List @@ e),
         True, Internal`StuffBag[bag, e]
       ];
-    walk[expr];
-    (* the one retained complex-coefficient sample joins the leaves so the sum promotes to complex *)
-    If[complexSample =!= None, Internal`StuffBag[bag, complexSample]];
-    DeleteDuplicates @ Internal`BagPart[bag, All]
+    collect[{expr}]
+  ];
+
+(* The defined names whose value reaches `expr` only through a real-valued call, so their type does not
+   reach the sum. `defs` are {name, rhs} pairs; a name reaches `expr` if `expr` or the right-hand side
+   of a name that reaches it mentions it. Without real-valued calls in `expr` and `defs` this is {}
+   at once. *)
+
+realOnlyNames[expr_, defs_List] :=
+  If[FreeQ[{expr, defs[[All, 2]]}, realValuedCall],
+    {},
+    Module[{rhs = Association[Rule @@@ defs], reached, pruned},
+      reached[prune_] :=
+        Module[{seen = <||>, todo, mentioned},
+          mentioned[e_] := Select[DeleteDuplicates @ Cases[prune[e], _String, {0, Infinity}],
+            KeyExistsQ[rhs, #] && !KeyExistsQ[seen, #]&];
+          todo = mentioned[expr];
+          While[todo =!= {},
+            Scan[(seen[#] = True)&, todo];
+            todo = DeleteDuplicates @ Flatten @ Map[mentioned[rhs[#]]&, todo]];
+          Keys[seen]
+        ];
+      Complement[reached[Identity], reached[ReplaceAll[#, realValuedCall -> pruned]&]]
+    ]
   ];
 
 (* A List of expressions is a kernel with several outputs: they are optimized together (one CSE
@@ -691,7 +736,7 @@ cppCode[equation_, transform_, multiReturn_] :=
         varNames = getAllVarNames[optimized];
         (* Sub-kernel pattern (level 3) *)
         If[TrueQ[optimized["UseSubKernels"]],
-            Module[{subKernels, sharedDefs, sharedCode, liftCode, allNames, subCode, declLine, accSym, accStr, wrappedReturn, blockParts, lifted, liftedNames, arithNames, leaves, accNames, accDecls},
+            Module[{subKernels, sharedDefs, sharedCode, liftCode, allNames, subCode, declLine, accSym, accStr, wrappedReturn, blockParts, lifted, liftedNames, arithDefs, arithNames, leaves, accNames, accDecls},
                 sharedDefs = optimized["SharedDefinitions"];
                 subKernels = optimized["SubKernels"];
                 allNames = Join[sharedDefs[[All, 1]], Flatten @ Map[#["Definitions"][[All, 1]]&, subKernels]];
@@ -720,9 +765,16 @@ cppCode[equation_, transform_, multiReturn_] :=
 (* the arithmetic-only sub-kernel defs, as name -> rhs: accTypeLeaves descends INTO these rather than
    dropping them, so a type reachable only through one of them (an AD or complex parameter used in a
    single `_cse`) still reaches the promotion. *)
-                arithNames = Association[Rule @@@ Flatten[blockParts[[All, 2]], 1]];
-                leaves = DeleteDuplicates @ Join[sharedDefs[[All, 1]], liftedNames,
-                    accTypeLeaves[Total[Flatten[Map[#["Terms"]&, subKernels]]], arithNames]];
+                arithDefs = Flatten[blockParts[[All, 2]], 1];
+                arithNames = Association[Rule @@@ arithDefs];
+(* The shared and lifted names are all summed, whether the terms mention them or not, except those
+   that reach the terms only inside Re, Im or Abs: a complex denominator used only under Re would
+   otherwise make the accumulator of a real kernel complex. *)
+                Module[{terms = Total[Flatten[Map[#["Terms"]&, subKernels]]], hidden},
+                    hidden = makeNameSet @ realOnlyNames[terms, Join[sharedDefs, lifted, arithDefs]];
+                    leaves = DeleteDuplicates @ Join[
+                        Select[Join[sharedDefs[[All, 1]], liftedNames], !inNameSet[hidden, #]&],
+                        accTypeLeaves[terms, arithNames]]];
                 (* a shared grid index (_gixK) is not a value, and would not add to a double *)
                 leaves = Select[leaves, !(StringQ[#] && StringStartsQ[#, "_gix"])&];
                 declLine =

@@ -551,7 +551,7 @@ extractSummationCore[expr_] :=
         ];
         (* Times[prefactors..., Plus[terms...]] — find the largest Plus factor *)
         If[Head[expr] === Times,
-            Module[{factors = List @@ expr, plusPositions, bestPos, bestLeafCount},
+            Module[{factors = List @@ expr, plusPositions, headPositions, headTerms, bestPos},
                 plusPositions = Flatten @ Position[factors, _Plus, {1}];
                 If[Length[plusPositions] > 0,
                     (* Pick the Plus with the largest LeafCount *)
@@ -561,12 +561,12 @@ extractSummationCore[expr_] :=
                     Return[{Times @@ prefactors, List @@ innerPlus}]
                 ];
                 (* Times[prefactors..., h[sum]] with an additive head h, e.g. 2 Re[sum] *)
-                plusPositions = Flatten @ Position[factors, h_[_] /; MemberQ[$codeAdditiveHeads, h], {1}, Heads -> False];
-                If[Length[plusPositions] > 0,
-                    bestPos = First @ MaximalBy[plusPositions, LeafCount[factors[[#]]]&];
-                    innerPlus = Last @ extractSummationCore[factors[[bestPos]]];
-                    If[Length[innerPlus] > 1,
-                        Return[{Times @@ Delete[factors, bestPos], innerPlus}]
+                headPositions = Flatten @ Position[factors, h_[_] /; MemberQ[$codeAdditiveHeads, h], {1}, Heads -> False];
+                If[Length[headPositions] > 0,
+                    bestPos = First @ MaximalBy[headPositions, LeafCount[factors[[#]]]&];
+                    headTerms = Last @ extractSummationCore[factors[[bestPos]]];
+                    If[Length[headTerms] > 1,
+                        Return[{Times @@ Delete[factors, bestPos], headTerms}]
                     ]
                 ];
             ];
