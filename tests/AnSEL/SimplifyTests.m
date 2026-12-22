@@ -118,7 +118,7 @@ AppendTo[
             FunKit`Private`NormalizeSuperIndices[setup, res]
         ]
         ,
-        FTerm[2, Propagator[{Phi, Phi}, {sIdx1, i1}], Propagator[{Phi, Phi}, {i3, sIdx1}]]
+        FTerm[2, Propagator[{Phi, Phi}, {i1, sIdx1}], Propagator[{Phi, Phi}, {sIdx1, i3}]]
         ,
         TestID -> "TermsEqualAndSum: identical bosonic terms"
     ]
@@ -136,7 +136,7 @@ AppendTo[
             FunKit`Private`NormalizeSuperIndices[setup, res]
         ]
         ,
-        FTerm[2, Propagator[{Phi, Phi}, {sIdx1, i1}], Propagator[{Phi, Phi}, {i3, sIdx1}]]
+        FTerm[2, Propagator[{Phi, Phi}, {i1, sIdx1}], Propagator[{Phi, Phi}, {sIdx1, i3}]]
         ,
         TestID -> "TermsEqualAndSum: different index names"
     ]
@@ -153,7 +153,7 @@ AppendTo[
             FunKit`Private`TermsEqualAndSum[setup, t1, t2]
         ]
         ,
-        FTerm[5, Propagator[{Phi, Phi}, {i2, i1}]]
+        FTerm[5, Propagator[{Phi, Phi}, {i1, i2}]]
         ,
         TestID -> "TermsEqualAndSum: different prefactors"
     ]
@@ -226,7 +226,7 @@ AppendTo[
             FunKit`Private`NormalizeSuperIndices[setup, res]
         ]
         ,
-        FTerm[2, Propagator[{Psi, Psibar}, {sIdx1, sIdx2}], GammaN[{Phi, Psibar, Psi}, {-sIdx3, -sIdx4, -sIdx1}], GammaN[{Phi, Psibar, Psi}, {-sIdx5, -sIdx2, -sIdx6}], Propagator[{Psi, Psibar}, {sIdx4, sIdx6}], Propagator[{Phi, Phi}, {sIdx5, sIdx3}]]
+        FTerm[2, Propagator[{Psi, Psibar}, {sIdx1, sIdx2}], GammaN[{Phi, Psibar, Psi}, {-sIdx3, -sIdx4, -sIdx1}], GammaN[{Phi, Psibar, Psi}, {-sIdx5, -sIdx2, -sIdx6}], Propagator[{Psi, Psibar}, {sIdx4, sIdx6}], Propagator[{Phi, Phi}, {sIdx3, sIdx5}]]
         ,
         TestID -> "TermsEqualAndSum: identical fermionic diagrams"
     ]
@@ -244,7 +244,7 @@ AppendTo[
             FunKit`Private`NormalizeSuperIndices[setup, res]
         ]
         ,
-        FTerm[2, Propagator[{Psi, Psibar}, {sIdx1, sIdx2}], GammaN[{Phi, Psibar, Psi}, {-sIdx3, -sIdx4, -sIdx1}], GammaN[{Phi, Psibar, Psi}, {-sIdx5, -sIdx2, -sIdx6}], Propagator[{Psi, Psibar}, {sIdx4, sIdx6}], Propagator[{Phi, Phi}, {sIdx5, sIdx3}]]
+        FTerm[2, Propagator[{Psi, Psibar}, {sIdx1, sIdx2}], GammaN[{Phi, Psibar, Psi}, {-sIdx3, -sIdx4, -sIdx1}], GammaN[{Phi, Psibar, Psi}, {-sIdx5, -sIdx2, -sIdx6}], Propagator[{Psi, Psibar}, {sIdx4, sIdx6}], Propagator[{Phi, Phi}, {sIdx3, sIdx5}]]
         ,
         TestID -> "TermsEqualAndSum: reordered fermionic fields"
     ]
@@ -360,11 +360,11 @@ AppendTo[
     VerificationTest[
         Module[{setup, singleTerm, result},
             setup = GetFunKitSetupScalar[];
-            singleTerm = FEx[FTerm[1, Propagator[{Phi, Phi}, {i2, i1}]]];
+            singleTerm = FEx[FTerm[1, Propagator[{Phi, Phi}, {i1, i2}]]];
             FSimplify[setup, singleTerm]
         ]
         ,
-        FEx[FTerm[1, Propagator[{Phi, Phi}, {i2, i1}]]]
+        FEx[FTerm[1, Propagator[{Phi, Phi}, {i1, i2}]]]
         ,
         TestID -> "FSimplify: single FTerm passthrough"
     ]

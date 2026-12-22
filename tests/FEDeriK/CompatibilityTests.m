@@ -37,7 +37,7 @@ AppendTo[tests, VerificationTest[FunKit`DoFunForm[testSetup, FEx[]], 0, TestID -
 
 (* Note: QMeS canonical ordering "c>ag>g" reverses index order for {Phi,Phi} *)
 
-AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, Propagator[{Phi, Phi}, {i1, i2}]], {1, <|"type" -> "Propagator", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>}, TestID -> "E1a: QMeSForm superindex Propagator"]];
+AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, Propagator[{Phi, Phi}, {i1, i2}]], {1, <|"type" -> "Propagator", "indices" -> {{Phi, {i1}}, {Phi, {i2}}}|>}, TestID -> "E1a: QMeSForm superindex Propagator"]];
 
 AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, Rdot[{Phi, Phi}, {i1, i2}]], {1, <|"type" -> "Regulatordot", "indices" -> {{Phi, {-i2}}, {Phi, {-i1}}}|>}, TestID -> "E1b: QMeSForm superindex Rdot (negated indices)"]];
 
@@ -45,9 +45,9 @@ AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, GammaN[{Phi, Phi, Ph
 
 AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, S[{Phi, Phi}, {i1, i2}]], {1, <|"type" -> "nPoint", "indices" -> {{Phi, {-i2}}, {Phi, {-i1}}}, "nPoint" -> 2, "spec" -> "classical"|>}, TestID -> "E1d: QMeSForm superindex S"]];
 
-AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}], Rdot[{Phi, Phi}, {-i1, -i2}]]], {"Prefactor" -> {1/2}, <|"type" -> "Propagator", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>, <|"type" -> "Regulatordot", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>}, TestID -> "E1e: QMeSForm superindex FTerm"]];
+AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}], Rdot[{Phi, Phi}, {-i1, -i2}]]], {"Prefactor" -> {1/2}, <|"type" -> "Propagator", "indices" -> {{Phi, {i1}}, {Phi, {i2}}}|>, <|"type" -> "Regulatordot", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>}, TestID -> "E1e: QMeSForm superindex FTerm"]];
 
-AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, FEx[FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}], Rdot[{Phi, Phi}, {-i1, -i2}]]]], {{"Prefactor" -> {1/2}, <|"type" -> "Propagator", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>, <|"type" -> "Regulatordot", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>}}, TestID -> "E1f: QMeSForm superindex FEx"]];
+AppendTo[tests, VerificationTest[FunKit`QMeSForm[testSetup, FEx[FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}], Rdot[{Phi, Phi}, {-i1, -i2}]]]], {{"Prefactor" -> {1/2}, <|"type" -> "Propagator", "indices" -> {{Phi, {i1}}, {Phi, {i2}}}|>, <|"type" -> "Regulatordot", "indices" -> {{Phi, {i2}}, {Phi, {i1}}}|>}}, TestID -> "E1f: QMeSForm superindex FEx"]];
 
 (**********************************************************************************
     E2: QMeSForm routed -> QMeS named-symbol format
@@ -152,7 +152,7 @@ AppendTo[
             FunKit`FunKitForm[testSetup, converted]
         ]
         ,
-        FEx[FTerm[1/2, Propagator[{Phi, Phi}, {i2, i1}], Rdot[{Phi, Phi}, {-i2, -i1}]]]
+        FEx[FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}], Rdot[{Phi, Phi}, {-i2, -i1}]]]
         ,
         TestID -> "E7a: QMeS superindex roundtrip"
     ]

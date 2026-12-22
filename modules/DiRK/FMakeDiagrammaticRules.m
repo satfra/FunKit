@@ -11,7 +11,7 @@ Options[FMakeDiagrammaticRules] = {"DerivePropagators" -> True};
 FMakeDiagrammaticRules::noFeynmanRules = "The setup does not contain a \"FeynmanRules\" key.";
 
 FMakeDiagrammaticRules[setup_, OptionsPattern[]] :=
-    Module[{ruleList, truncationList, idx, jdx, kdx, minusRule, object, fieldContent, rule, dress, minusOrig, minusBasis, subset = All, orderOrig, orderBasis, newBasisName, propMom, annotations, indSyms},
+    Module[{ruleList, truncationList, idx, jdx, kdx, minusRule, object, fieldContent, rule, dress, minusBasis, subset = All, orderOrig, orderBasis, basisFields, newBasisName, propMom, annotations, indSyms},
         AssertFSetup[setup];
         If[Not @ KeyExistsQ[setup, "FeynmanRules"],
             Message[FMakeDiagrammaticRules::noFeynmanRules];
@@ -46,20 +46,27 @@ FMakeDiagrammaticRules[setup_, OptionsPattern[]] :=
                         1
                     ];
                 rule *= minusRule;
-                {minusOrig, orderOrig} =
-                    GetOrder[
-                        setup
-                        ,
-                        Keys @ truncationList[[idx, 2, jdx]]
-                        ,
-                        If[object === Propagator,
-                            True
-                            ,
-                            False
-                        ]
-                    ];
+                (*The rule replaces the object in FunKit's canonical field order; the order the key is written in
+                  does not matter.*)
+                orderOrig = Last @ GetOrder[setup, Keys @ truncationList[[idx, 2, jdx]], object === Propagator];
                 fieldContent = (Keys @ truncationList[[idx, 2, jdx]])[[orderOrig]];
-                {minusBasis, orderBasis} = GetOrder[setup, fieldContent, TensorBases`TBGetBasisFields[rule] /. annotations];
+                basisFields = TensorBases`TBGetBasisFields[rule] /. annotations;
+                (*minusBasis is the sign of reordering the object into the basis' field order, and basis leg r takes
+                  the object's leg orderBasis[[r]].*)
+                {minusBasis, orderBasis} =
+                    If[OptionValue["DerivePropagators"] && object === Propagator,
+                        (*G^{bc} Gamma_{ca} = gamma^b_a: G's leg 2 is contracted with Gamma's leg 1, so G with its
+                          legs reversed is matched to the basis of Gamma. The inverse P (P Gamma = 1) has at basis
+                          leg r the leg of G at Gamma's leg 3 - r, and gamma^b_a = (-1)^b delta^b_a makes G = -P if
+                          the field b at basis leg 1 is Grassmann.*)
+                        Module[{sign, order},
+                            {sign, order} = GetOrder[setup, Reverse @ fieldContent, basisFields];
+                            order = Reverse[3 - order];
+                            {If[IsGrassmann[setup, fieldContent[[order[[1]]]]], -sign, sign], order}
+                        ]
+                        ,
+                        GetOrder[setup, fieldContent, basisFields]
+                    ];
                 dress =
                     If[OptionValue["DerivePropagators"] && object === Propagator,
                         FunKitDebug[2, "    Creating propagator rule"];
@@ -68,13 +75,12 @@ FMakeDiagrammaticRules[setup_, OptionsPattern[]] :=
                         If[Not @ TensorBases`TBBasisExists[newBasisName],
                             TensorBases`TBRestrictBasis[rule, newBasisName, subset];
                         ];
-                        orderBasis = Reverse @ orderBasis;
-                        ((CommuteSign[setup, ##]& @@ fieldContent) * TensorBases`TBMakePropagator[newBasisName, Table[dressing[InverseProp, Reverse @ fieldContent, subset[[kdx]], $mom], {kdx, 1, Length[subset]}], propMom])
+                        TensorBases`TBMakePropagator[newBasisName, Table[dressing[InverseProp, Reverse @ fieldContent, subset[[kdx]], $mom], {kdx, 1, Length[subset]}], propMom]
                         ,
                         FunKitDebug[2, "Creating nPoint rule"];
                         (Table[dressing[object, fieldContent, subset[[kdx]], $mom], {kdx, 1, Length[subset]}])
                     ];
-                rule = minusOrig * minusRule * minusBasis * dress . (Table[$tens[rule, subset[[kdx]], $ind], {kdx, 1, Length[subset]}]);
+                rule = minusRule * minusBasis * dress . (Table[$tens[rule, subset[[kdx]], $ind], {kdx, 1, Length[subset]}]);
                 indSyms = Table[Unique["idx"], {Length[fieldContent]}];
                 With[{
                     lhs = makeObj[object, fieldContent, Pattern[#, Blank[]] & /@ indSyms],

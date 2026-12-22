@@ -250,6 +250,88 @@ AppendTo[tests, VerificationTest[
 ]];
 
 (**********************************************************************************
+    FMakeDiagrammaticRules: signs and leg assignment
+
+    A rule replaces an object, which FunKit always writes in canonical field
+    order, by its basis, whose legs have the basis' field order. The sign is
+    that of reordering the object into the basis order; how the rule's key is
+    written must not matter. A propagator G is the inverse of the two-point
+    function Gamma by G^{bc} Gamma_{ca} = gamma^b_a: G with its legs reversed is
+    matched to the basis, basis leg 1 of the inverse P is G's leg 1, and
+    gamma^b_a = (-1)^b delta^b_a gives G = -P for a Grassmann field b.
+
+    The tensors are replaced by inert markers (no FORM): TBGetVertex by
+    tensMark[basis, k, slots], TBMakePropagator by one propMark[basis, j, p]
+    per element. A self-partnered Grassmann field needs a basis TensorBases does
+    not have, so its basis is faked as well.
+**********************************************************************************)
+
+SetAttributes[withRuleMarkers, HoldAll];
+
+withRuleMarkers[expression_, fakeBases_ : <||>] :=
+    Internal`InheritedBlock[{TensorBases`TBGetBasisFields, TensorBases`TBGetBasisSize},
+        Unprotect[TensorBases`TBGetBasisFields, TensorBases`TBGetBasisSize];
+        KeyValueMap[(TensorBases`TBGetBasisFields[#1] = #2; TensorBases`TBGetBasisSize[#1] = 1) &, fakeBases];
+        Block[{TensorBases`TBGetVertex = tensMark,
+               TensorBases`TBMakePropagator = Function[{basis, dressings, p}, Table[propMark[basis, j, p], {j, Length[dressings]}]],
+               TensorBases`TBRestrictBasis = Null &, TensorBases`TBBasisExists = True &},
+            expression
+        ]
+    ];
+
+(* Per element: the sign (the coefficient of its marker, with dressing and propMark set to 1) and the slots *)
+ruleSignsAndSlots[setup_, object_, fakeBases_ : <||>] :=
+    Module[{result},
+        result = Expand @ withRuleMarkers[object /. FunKit`FMakeDiagrammaticRules[setup], fakeBases];
+        Sort @ Cases[If[Head[result] === Plus, List @@ result, {result}],
+            term_ :> {term /. {_tensMark -> 1, _dressing -> 1, _propMark -> 1}, Cases[term, _tensMark, {0, 1}],
+                Cases[term, propMark[_, _, p_] :> p, {0, 1}]}]
+    ];
+
+fourQuarkSetup[key_] :=
+    Module[{setup = GetFunKitSetupQCD[]},
+        setup["Truncation", GammaN] = Append[setup["Truncation", GammaN], {qb, q, qb, q}];
+        Append[setup, "FeynmanRules" -> <|GammaN -> {key -> {"FierzCompleteNf2Nc34D", 1}}|>]
+    ];
+
+fourQuark = GammaN[{qb, qb, q, q}, {{p1, {d1}}, {p2, {d2}}, {p3, {d3}}, {p4, {d4}}}];
+
+(* Basis legs (qb, q, qb, q) take the object's legs 1, 3, 2, 4: one Grassmann swap *)
+AppendTo[tests, VerificationTest[
+    ruleSignsAndSlots[fourQuarkSetup[#], fourQuark] & /@ {{qb, qb, q, q}, {qb, q, qb, q}, {q, qb, qb, q}}
+    ,
+    ConstantArray[{{-1, {tensMark["FierzCompleteNf2Nc34D", 1, {{p1, d1}, {p3, d3}, {p2, d2}, {p4, d4}}]}, {}}}, 3]
+    ,
+    TestID -> "FMakeDiagrammaticRules: a vertex's sign is that of ordering it into the basis, whatever the key order"
+]];
+
+quarkPropagator = Propagator[{q, qb}, {{pq, {d1}}, {-pq, {d2}}}];
+
+(* G^{q qb} = -P, P's basis leg 1 at G's leg 1 (q), with its momentum *)
+AppendTo[tests, VerificationTest[
+    ruleSignsAndSlots[Append[GetFunKitSetupQCD[], "FeynmanRules" -> <|Propagator -> {# -> {"qbq", 1}}|>], quarkPropagator] & /@
+        {{qb, q}, {q, qb}}
+    ,
+    ConstantArray[{{-1, {tensMark["qbq", 1, {{pq, d1}, {-pq, d2}}]}, {pq}}}, 2]
+    ,
+    TestID -> "FMakeDiagrammaticRules: the quark propagator is minus the inverse, whatever the key order"
+]];
+
+(* A self-partnered Grassmann field: G^{ab} = -P^{ab}, not P^{ba} = -P^{ab} reversed *)
+AppendTo[tests, VerificationTest[
+    ruleSignsAndSlots[
+        <|"FieldSpace" -> <|"Commuting" -> {}, "Grassmann" -> {chi[p, {d}]}|>,
+          "Truncation" -> <|Propagator -> {{chi, chi}}|>,
+          "FeynmanRules" -> <|Propagator -> {{chi, chi} -> "chichi"}|>|>,
+        Propagator[{chi, chi}, {{pc, {d1}}, {-pc, {d2}}}],
+        <|"chichi" -> {chi, chi}|>]
+    ,
+    {{-1, {tensMark["chichi", 1, {{pc, d1}, {-pc, d2}}]}, {pc}}}
+    ,
+    TestID -> "FMakeDiagrammaticRules: a self-partnered Grassmann propagator keeps its legs and is minus the inverse"
+]];
+
+(**********************************************************************************
     FSetSymmetricDressing: full symmetrization
 **********************************************************************************)
 

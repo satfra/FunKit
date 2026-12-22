@@ -167,12 +167,13 @@ OrderObject[setup_, obj_ /; orderedObjectQ[obj]] :=
         (*The propagator gets a reverse ordering*)
         reverse = (Head[obj] === Propagator);
         pref = If[reverse, Identity, Not];
-        (*Always compare the ith field with all previous fields and put it in the right place. Iterate until one reaches the end of the array, then it is sorted.*)
+        (*Always compare the ith field with all previous fields and put it in the right place. Iterate until one reaches the end of the array, then it is sorted.
+          Equal fields are ordered by their indices alone: FieldOrderLess[f, f] is True, so comparing them as fields would swap them on every call for a propagator.*)
         For[i = 1, i <= Length[nfields] - $unorderedIndices[Head[obj]], i++,
             curi = i;
             (*Check if we should switch curi and curi-1*)
             While[
-                curi >= 2 && (pref @ FieldOrderLess[setup, nfields[[curi]], nfields[[curi - 1]]] || (nfields[[curi]] === nfields[[curi - 1]] && pref @ indicesLess[nindices[[curi]], nindices[[curi - 1]]]))
+                curi >= 2 && If[nfields[[curi]] === nfields[[curi - 1]], pref @ indicesLess[nindices[[curi]], nindices[[curi - 1]]], pref @ FieldOrderLess[setup, nfields[[curi]], nfields[[curi - 1]]]]
                 ,
                 nfields[[{curi, curi - 1}]]  = nfields[[{curi - 1, curi}]];
                 nindices[[{curi, curi - 1}]] = nindices[[{curi - 1, curi}]];
@@ -192,12 +193,13 @@ GetOrder[setup_, fields_List, reverse_:False] /; BooleanQ[reverse] :=
                 Not
             ];
         prefactor = 1;
-        (*Always compare the ith field with all previous fields and put it in the right place. Iterate until one reaches the end of the array, then it is sorted.*)
+        (*Always compare the ith field with all previous fields and put it in the right place. Iterate until one reaches the end of the array, then it is sorted.
+          Equal fields stay in place, as in OrderObject.*)
         For[i = 2, i <= Length[nfields], i++,
             curi = i;
             (*Check if we should switch curi and curi-1*)
             While[
-                curi >= 2 && pref @ FieldOrderLess[setup, nfields[[curi]], nfields[[curi - 1]]]
+                curi >= 2 && nfields[[curi]] =!= nfields[[curi - 1]] && pref @ FieldOrderLess[setup, nfields[[curi]], nfields[[curi - 1]]]
                 ,
                 nfields[[{curi, curi - 1}]] = nfields[[{curi - 1, curi}]];
                 norder[[{curi, curi - 1}]] = norder[[{curi - 1, curi}]];

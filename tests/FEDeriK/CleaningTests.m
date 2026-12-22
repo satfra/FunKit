@@ -138,3 +138,20 @@ AppendTo[
         TestID -> "ReduceFEx: filters out zero terms"
     ]
 ];
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Module[{flow, once},
+            FSetGlobalSetup[scalarSetup];
+            flow = FTakeDerivatives[scalarSetup, WetterichEquation, {Phi[i1], Phi[i2]}] // FTruncate // FSimplify;
+            once = FunKit`Private`ReduceFTerm[scalarSetup, #]& /@ (List @@ flow);
+            (FunKit`Private`ReduceFTerm[scalarSetup, #]& /@ once) === once
+        ]
+        ,
+        True
+        ,
+        TestID -> "ReduceFTerm: is idempotent on the terms of a flow"
+    ]
+];
