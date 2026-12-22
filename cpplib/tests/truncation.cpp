@@ -257,6 +257,34 @@ TEST_CASE("Prune erases vanished terms from an FEq", "[truncation][prune]")
   REQUIRE(eq[0][0].type == FunKit::ObjectType::Propagator);
 }
 
+TEST_CASE("Prune and truncate keep constant terms", "[truncation][prune]")
+{
+  auto [setup, feq] = FunKit::parse(BOILERPLATE_DIR + "yukawa.toml");
+  const FunKit::FieldIdx phi = setup.field_to_idx("phi");
+  const FunKit::FieldIdx psi = setup.field_to_idx("psi");
+
+  // Sign factors that resolve completely leave a term without objects: a constant, not a zero
+  FunKit::FTerm bosonic;
+  bosonic.value = 1. / 2.;
+  bosonic.push_back({FunKit::ObjectType::FMinus, {{phi, 1}, {phi, 1}}});
+  FunKit::FTerm fermionic;
+  fermionic.value = 1. / 2.;
+  fermionic.push_back({FunKit::ObjectType::FMinus, {{psi, 1}, {psi, 1}}});
+
+  FunKit::FEq eq = {bosonic, fermionic};
+  FunKit::prune(setup, eq);
+  REQUIRE(eq.size() == 2);
+  REQUIRE(eq[0].empty());
+  REQUIRE(eq[0].value == 1. / 2.);
+  REQUIRE(eq[1].empty());
+  REQUIRE(eq[1].value == -1. / 2.);
+
+  const FunKit::FEq out = FunKit::truncate(setup, fermionic);
+  REQUIRE(out.size() == 1);
+  REQUIRE(out[0].empty());
+  REQUIRE(out[0].value == -1. / 2.);
+}
+
 TEST_CASE("Truncate keeps terms without AnyField unchanged", "[truncation]")
 {
   auto [setup, feq] = FunKit::parse(BOILERPLATE_DIR + "scalar.toml");

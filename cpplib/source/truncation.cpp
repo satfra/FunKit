@@ -128,7 +128,7 @@ namespace FunKit
 
       // Resolve FMinus and gamma factors with the now-explicit fields; vanished terms are dropped
       prune(setup, child);
-      if (!child.empty()) work.push_back(std::move(child));
+      if (!is_close(child.value, 0.)) work.push_back(std::move(child));
     }
 
     // Expand the open 1pt function or Field object at obj_idx over the order-1 truncation rules
@@ -296,7 +296,7 @@ namespace FunKit
       // Expansion children are pruned in emit_child; pruning the incoming term here guarantees
       // that terms needing no expansion also come out resolved and inside the truncation
       prune(setup, fterm);
-      if (fterm.empty()) return;
+      if (is_close(fterm.value, 0.)) return;
 
       work.push_back(std::move(fterm));
       while (!work.empty()) {
@@ -326,7 +326,6 @@ namespace FunKit
 
   void prune(const Setup &setup, FTerm &term)
   {
-    if (term.empty()) return;
     if (is_close(term.value, 0.)) {
       term.clear();
       return;
@@ -385,6 +384,7 @@ namespace FunKit
         if (has_AnyField(obj)) break;
         if (!setup.truncation.in_truncation(obj)) {
           term.clear();
+          term.value = 0;
           return;
         }
         break;
@@ -397,12 +397,12 @@ namespace FunKit
 
   void prune(const Setup &setup, FEq &feq)
   {
-    bool any_empty = false;
+    bool any_vanished = false;
     for (auto &term : feq) {
       prune(setup, term);
-      any_empty |= term.empty();
+      any_vanished |= is_close(term.value, 0.);
     }
-    if (any_empty) std::erase_if(feq, [](const FTerm &term) { return term.empty(); });
+    if (any_vanished) std::erase_if(feq, [](const FTerm &term) { return is_close(term.value, 0.); });
   }
 
   FEq truncate(const Setup &setup, FTerm fterm)

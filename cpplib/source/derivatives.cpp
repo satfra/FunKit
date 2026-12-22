@@ -22,7 +22,7 @@ namespace FunKit
 
     // Check if the object is a correlation function
     const bool has_derivative = setup.is_correlationFunction(obj.type) || obj.type == ObjectType::Field;
-    if (!has_derivative) return {};
+    if (!has_derivative) return FTerm::zero();
 
     if (setup.debug_level > 1) {
       std::cout << "------ Taking derivative of object ";
@@ -59,7 +59,7 @@ namespace FunKit
             print(setup, obj);
             std::cout << " because GammaN would exceed the truncation order.\n";
           }
-          return {};
+          return FTerm::zero();
         }
       }
 
@@ -121,7 +121,7 @@ namespace FunKit
             print(setup, obj);
             std::cout << " because it would exceed the truncation order.\n";
           }
-          return {};
+          return FTerm::zero();
         }
       }
       // Preallocate the right size
@@ -191,6 +191,8 @@ namespace FunKit
       }
     }
 
+    // The loop may stop early, leaving unused slots behind
+    result_terms.resize(mem_idx);
     reduce(result_terms);
     return result_terms;
   }

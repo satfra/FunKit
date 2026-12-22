@@ -31,12 +31,21 @@ TEST_CASE("Reduce", "[transformations]")
   dropped.value = 0.;
   FunKit::reduce(dropped);
   REQUIRE(dropped.empty());
+  REQUIRE(dropped.value == 0);
 
-  // Cleared terms are pruned from the FEq
-  FunKit::FEq feq = {term, term};
-  feq[1].value = 0.;
+  // A term whose objects all resolved is a constant: it stays
+  FunKit::FTerm constant;
+  constant.value = 0.5;
+  constant.push_back({FunKit::ObjectType::None, {}});
+
+  // Vanished terms are pruned from the FEq, constant terms are not
+  FunKit::FEq feq = {term, term, constant};
+  feq[1].value = 0;
   FunKit::reduce(feq);
-  REQUIRE(feq.size() == 1);
+  REQUIRE(feq.size() == 2);
+  REQUIRE(feq[0].size() == 1);
+  REQUIRE(feq[1].empty());
+  REQUIRE(feq[1].value == 0.5);
 }
 
 TEST_CASE("Commutation signs", "[transformations]")

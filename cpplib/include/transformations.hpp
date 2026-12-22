@@ -8,7 +8,10 @@ namespace FunKit
   void normalize(const Setup &setup, FTerm &fterm);
   void normalize(const Setup &setup, FEq &feq);
 
+  /// Removes objects of type None. A term with coefficient zero has vanished and loses all its objects;
+  /// a term whose objects were all None is a constant and keeps its coefficient.
   void reduce(FTerm &fterm);
+  /// Reduces every term, then drops the vanished ones (coefficient zero).
   void reduce(FEq &feq);
 
   std::tuple<double, Object> commute_sign(const Setup &setup, const LegT &leg1, const LegT &leg2);

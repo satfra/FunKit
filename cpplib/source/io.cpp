@@ -36,10 +36,9 @@ namespace FunKit
   {
     os += "FTerm[";
     std::format_to(std::back_inserter(os), "{}", term.value);
-    os += ",";
     for (const auto &obj : term) {
+      os += ",";
       print(setup, obj, os);
-      if (&obj != &term.back()) os += ",";
     }
     os += "]";
   }

@@ -394,6 +394,69 @@ TEST_CASE("terms_equal: crossed Grassmann edges give -1 through the walk", "[sim
   REQUIRE(*res == -1.);
 }
 
+// Contracting a metric renames a label but leaves the fields, so the ends of the line carry partner fields and the
+// position of its legs says nothing. The two fermionic parts of gamma^{ab} GammaN_{phi a b} are therefore equal: with
+// gamma^{psi psibar} = -1 and gamma^{psibar psi} = 1 they add up to 2 GammaN_{phi psibar psi}.
+TEST_CASE("simplify: the trace of a vertex with the metric does not vanish", "[simplify][match][position]")
+{
+  auto [setup, feq] = parse(BOILERPLATE_DIR + "yukawa.toml");
+  const FieldIdx phi = setup.field_to_idx("phi");
+  const FieldIdx psi = setup.field_to_idx("psi");
+  const FieldIdx psibar = setup.field_to_idx("psibar");
+
+  FTerm term;
+  term.push_back({ObjectType::gamma, {{AnyField, 1}, {AnyField, 2}}});
+  term.push_back({ObjectType::GammaN, {{phi, -101}, {AnyField, -1}, {AnyField, -2}}});
+  FEq eq = {term};
+  truncate(setup, eq);
+  REQUIRE(eq.size() == 2);
+  simplify(setup, eq);
+
+  REQUIRE(eq.size() == 1);
+  REQUIRE(eq[0].size() == 1);
+  REQUIRE(eq[0].value == 2);
+  const auto &legs = eq[0][0].legs;
+  REQUIRE(legs.size() == 3);
+  REQUIRE(legs[0].first == phi);
+  REQUIRE(legs[1].first == psibar);
+  REQUIRE(legs[2].first == psi);
+}
+
+// A line with the same Grassmann field at both ends was contracted without a metric: X^a Y_a = (-1)^{aa} X_a Y^a, and
+// exchanging the positions relates the psi part of one side to the psibar part of the other, not to its psi part.
+TEST_CASE("terms_equal: exchanged positions of a Grassmann line", "[simplify][match][position]")
+{
+  auto [setup, feq] = parse(BOILERPLATE_DIR + "yukawa.toml");
+  const FieldIdx phi = setup.field_to_idx("phi");
+  const FieldIdx psi = setup.field_to_idx("psi");
+  const FieldIdx psibar = setup.field_to_idx("psibar");
+  const KeyT rdot = setup.type_to_idx("Rdot");
+  const auto loop = [&](FieldIdx f1, FieldIdx f2, Idx a, Idx b, FieldIdx g1, FieldIdx g2, Idx c, Idx d) {
+    FTerm term;
+    term.push_back({ObjectType::Propagator, {{f1, a}, {f2, b}}});
+    term.push_back({rdot, {{g1, c}, {g2, d}}});
+    return term;
+  };
+
+  // Same field at both ends: positions must agree. Which leg of an object comes first does not matter.
+  const FTerm same = loop(psi, psibar, 1, 2, psi, psibar, -1, -2);
+  REQUIRE_FALSE(terms_equal(setup, same, loop(psi, psibar, 1, -2, psi, psibar, -1, 2)).has_value());
+  REQUIRE(terms_equal(setup, same, loop(psi, psibar, 7, 5, psi, psibar, -7, -5)) == 1);
+
+  // Partner fields at the ends: positions do not matter
+  REQUIRE(terms_equal(setup, loop(psi, psibar, 1, 2, psibar, psi, -1, -2),
+                      loop(psi, psibar, -1, 2, psibar, psi, 1, -2)) == 1);
+
+  // Commuting lines have no sign
+  REQUIRE(terms_equal(setup, loop(phi, phi, 1, 2, phi, phi, -1, -2), loop(phi, phi, 1, -2, phi, phi, -1, 2)) == 1);
+
+  // Both ends on one object: exchanging the positions reorders two Grassmann legs
+  FTerm up_down, down_up;
+  up_down.push_back({ObjectType::GammaN, {{phi, -101}, {psi, 1}, {psi, -1}}});
+  down_up.push_back({ObjectType::GammaN, {{phi, -101}, {psi, -1}, {psi, 1}}});
+  REQUIRE(terms_equal(setup, up_down, down_up) == -1);
+}
+
 TEST_CASE("terms_equal: sunset does not match double-bubble", "[simplify][match]")
 {
   auto [setup, feq] = parse(BOILERPLATE_DIR + "yukawa.toml");
@@ -954,6 +1017,27 @@ TEST_CASE("simplify: fully file-driven flow with derivative symmetries", "[simpl
     coeffs.push_back(t.value);
   std::sort(coeffs.begin(), coeffs.end());
   REQUIRE(coeffs == std::vector<double>{-0.5, 1.});
+}
+
+TEST_CASE("Simplify sums constant terms", "[simplify]")
+{
+  auto [setup, unused] = FunKit::parse(BOILERPLATE_DIR + "scalar.toml");
+  FTerm half, third;
+  half.value = 1. / 2.;
+  third.value = 1. / 3.;
+
+  FEq eq = {half, third};
+  simplify(setup, eq);
+  REQUIRE(eq.size() == 1);
+  REQUIRE(eq[0].empty());
+  REQUIRE(is_close(eq[0].value, 5. / 6.));
+
+  // Constants that cancel vanish
+  FTerm minus_half = half;
+  minus_half.value = -1. / 2.;
+  eq = {half, minus_half};
+  simplify(setup, eq);
+  REQUIRE(eq.empty());
 }
 
 TEST_CASE("same_objects ignores the coefficient", "[simplify]")

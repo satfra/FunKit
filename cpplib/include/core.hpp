@@ -249,8 +249,17 @@ namespace FunKit
     friend bool operator==(const Object &, const Object &) = default;
   };
 
+  // A product of objects times a coefficient. A term with coefficient zero has vanished and is
+  // removed by reduce/prune; a term without objects is a constant.
   struct FTerm : std::vector<Object> {
     double value = 1;
+
+    static FTerm zero()
+    {
+      FTerm term;
+      term.value = 0;
+      return term;
+    }
   };
 
   using FEq = std::vector<FTerm>;

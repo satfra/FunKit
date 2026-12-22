@@ -224,19 +224,19 @@ namespace FunKit
         const LegT &leg1 = o1.legs[a];
         Idx q = -1;
         if (cids1[a] >= 0) {
-          // Closed leg: its partner in o2 carries the mapped label. If the label
-          // occurs twice within o2 (self-loop), disambiguate by position sign,
-          // then by order.
+          // Closed leg: its partner in o2 carries the mapped label and the same
+          // field. If both ends of a self-loop do, the one with the same position
+          // is the partner.
           const Idx label2 = d2.closed_labels[imap[cids1[a]]];
           for (Idx p = 0; p < static_cast<Idx>(o2.legs.size()); ++p)
-            if (!consumed[p] && std::abs(o2.legs[p].second) == label2 &&
+            if (!consumed[p] && std::abs(o2.legs[p].second) == label2 && o2.legs[p].first == leg1.first &&
                 (o2.legs[p].second > 0) == (leg1.second > 0)) {
               q = p;
               break;
             }
           if (q < 0)
             for (Idx p = 0; p < static_cast<Idx>(o2.legs.size()); ++p)
-              if (!consumed[p] && std::abs(o2.legs[p].second) == label2) {
+              if (!consumed[p] && std::abs(o2.legs[p].second) == label2 && o2.legs[p].first == leg1.first) {
                 q = p;
                 break;
               }
@@ -317,11 +317,9 @@ namespace FunKit
           const Idx c2 = w2.cids[o2][q];
           if (c2 < 0 || iused[c2]) continue;
           // Matched closed legs must carry the same field at both endpoints.
-          // Upper/lower position is ignored (Mathematica strips it via
-          // makePosIdx throughout the walk). Deliberately NO field-blind
-          // matching: identifying e.g. the two orientations of a fermion loop
-          // is the job of explicit symmetry transformations, not of the plain
-          // matcher — cross-validated against FSimplify with the Symmetries
+          // Deliberately NO field-blind matching: identifying e.g. the two
+          // orientations of a fermion loop is the job of explicit symmetry
+          // transformations, not of the plain matcher — cross-validated against FSimplify with the Symmetries
           // annotations stripped.
           const LegT &cand = t2[o2].legs[q];
           if (cand.first != entry.first) continue;
@@ -331,6 +329,15 @@ namespace FunKit
           const auto [n2, p2] = other_end(d2.adj[c2], o2, q);
           const LegT &end2 = t2[n2].legs[p2];
           if (end1.first != end2.first) continue;
+          // Upper/lower position plays no part, except on a Grassmann line with
+          // the same field at both ends: X^a Y_a = (-1)^{aa} X_a Y^a, so its
+          // ends must not exchange their positions. A line made by contracting a
+          // metric has partner fields at its ends, and its sign is already in the
+          // coefficient. On a self-loop the exchange only reorders the object's
+          // legs, which object_alignment_sign counts.
+          if (n1 != o1 && entry.first == end1.first && setup.field_props(entry.first).grassmann &&
+              (entry.second > 0) != (cand.second > 0))
+            continue;
 
           bool pushed = false;
           if (omap[n1] != -1) {

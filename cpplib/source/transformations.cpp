@@ -69,7 +69,7 @@ namespace FunKit
 
   void reduce(FTerm &fterm)
   {
-    if (fterm.size() == 0) return;
+    // A zero coefficient marks the term as vanished; a term without objects is a constant
     if (is_close(fterm.value, 0.)) {
       fterm.clear();
       return;
@@ -83,8 +83,8 @@ namespace FunKit
     // Reduce all FTerm inside the FEq
     for (auto &fterm : feq)
       reduce(fterm);
-    // Prune a FEq of all empty FTerm:
-    std::erase_if(feq, [](const FTerm &term) { return term.empty(); });
+    // Prune a FEq of all vanished FTerm:
+    std::erase_if(feq, [](const FTerm &term) { return is_close(term.value, 0.); });
   }
 
   std::tuple<double, Object> commute_sign(const Setup &setup, const LegT &leg1, const LegT &leg2)

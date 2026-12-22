@@ -45,6 +45,13 @@ TEST_CASE("Print terms and equations", "[io]")
   FunKit::print(setup, term, term_str);
   REQUIRE(term_str == "FTerm[0.5,Propagator[{phi,phi},{a,b}],Rdot[{phi,phi},{-a,-b}]]");
 
+  // A constant term has no objects
+  FunKit::FTerm constant;
+  constant.value = -0.25;
+  std::string constant_str;
+  FunKit::print(setup, constant, constant_str);
+  REQUIRE(constant_str == "FTerm[-0.25]");
+
   FunKit::FEq eq = {term, term};
   std::string feq_str;
   FunKit::print(setup, eq, feq_str);
