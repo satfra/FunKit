@@ -147,6 +147,65 @@ AppendTo[
     ]
 ];
 
+(*Every permutation of identical Grassmann fields carries its signature: -1 for a single
+  exchange, but +1 for two simultaneous exchanges and for a cyclic permutation of three.*)
+
+Scan[
+    Function[inds,
+        AppendTo[
+            tests
+            ,
+            VerificationTest[
+                Module[{syms},
+                    syms = FMakeSymmetryList[GetFunKitSetupYukawa[], Psi /@ inds];
+                    {Length[syms], Select[syms, #["Factor"] =!= Signature[inds /. #["Rule"]]&]}
+                ]
+                ,
+                {Length[inds]!, {}}
+                ,
+                TestID -> "FMakeSymmetryList: factors are signatures for " <> ToString[Length[inds]] <> " identical Grassmann fields"
+            ]
+        ]
+    ]
+    ,
+    {{i1, i2}, {i1, i2, i3}, {i1, i2, i3, i4}}
+];
+
+(*Exchange of a scalar between two pairs of identical fermions: antisymmetrising gives the
+  three channels, which reduce to one term and are recovered from it.*)
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Module[{setup, syms, channel, full, reduced, terms},
+            setup = GetFunKitSetupYukawa[];
+            terms[ex_] := FEx @@ Cases[List @@ ex, _FTerm];
+            syms = FMakeSymmetryList[setup, {Psi[i1], Psi[i2], Psi[i3], Psi[i4]}];
+            channel = FEx[FTerm[
+                GammaN[{Phi, Psi, Psi}, {-a, -i1, -i2}],
+                Propagator[{Phi, Phi}, {a, b}],
+                GammaN[{Phi, Psi, Psi}, {-b, -i3, -i4}]
+            ]];
+            full = terms @ FSimplify[setup, FSymmetrise[setup, channel, syms]];
+            reduced = terms @ FSimplify[setup, full, "Symmetries" -> syms];
+            {
+                nTerms[full],
+                FCheckSymmetry[setup, full, syms],
+                nTerms[reduced],
+                nTerms @ FSimplify[setup, FEx @@ Join[
+                    List @@ full,
+                    (FTerm[-1] ** #)& /@ (List @@ terms @ FSymmetrise[setup, reduced, syms])
+                ]]
+            }
+        ]
+        ,
+        {3, True, 1, 0}
+        ,
+        TestID -> "FMakeSymmetryList: four identical fermions round-trip through FSimplify and FSymmetrise"
+    ]
+];
+
 (**********************************************************************************
     Section 3: input validation
 **********************************************************************************)

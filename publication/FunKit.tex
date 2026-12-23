@@ -1,21 +1,16 @@
-%\documentclass[10pt,prd,nofootinbib,superscriptaddress]{revtex4-2}
-\documentclass[preprint,10pt,sort&compress]{elsarticle}
+\PassOptionsToPackage{dvipsnames}{xcolor}
+\documentclass{SciPost}
+
+\binoppenalty=10000
+\relpenalty=10000
 
 
 %%%%%%%%%%%%% Packages %%%%%%%%%%%%%
-% general
-\usepackage[utf8]{inputenc}
-\usepackage{geometry}
-\geometry{
-	a4paper,
-	total={170mm,257mm},
-	left=20mm,
-	top=20mm,
-}
-
 % math
 \usepackage{mathtools}
-\usepackage{amsfonts}
+\usepackage[bitstream-charter]{mathdesign}
+\DeclareSymbolFont{usualmathcal}{OMS}{cmsy}{m}{n}
+\DeclareSymbolFontAlphabet{\mathcal}{usualmathcal}
 \usepackage{dsfont}
 %\usepackage{mathrsfs}
 \usepackage{bbm}
@@ -30,7 +25,6 @@
 \newcommand{\xmark}{\ding{55}}
 
 \newcommand{\diagram}[1]{\includegraphics[scale=0.5]{diagrams/#1}} % graphics and colours; \diagram: figures from diagrams/MakeDiagrams.wls, all at one scale
-\usepackage{graphicx}
 \usepackage{array}[=2016-10-06]
 
 % floats
@@ -41,7 +35,6 @@
 % units and refs
 \usepackage{xspace}
 \usepackage{xfrac}
-\usepackage{hyperref}
 \usepackage[nameinlink]{cleveref}
 
 \usepackage[]{tabularx}
@@ -67,15 +60,15 @@
 \usepackage{xifthen}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage[dvipsnames]{xcolor}
 \hypersetup{
 	colorlinks,
-	linkcolor={red!75!black},
-	citecolor={blue!75!black},
-	urlcolor={blue!75!black},
+	linkcolor={red!50!black},
+	citecolor={blue!50!black},
+	urlcolor={blue!80!black},
 	pdftitle={FunKit: A computer algebra toolkit for functional approaches},
 	pdfauthor={Franz R. Sattler},
 }
+\urlstyle{same}
 \usepackage{enumerate}
 
 % Tikz
@@ -92,7 +85,7 @@
 \newcommand{\norm}[1]{\left\lVert#1\right\rVert}
 
 % Left-align wide output (equations / diagrams) that would overflow a centred equation*
-\newcommand{\wideleft}[1]{\makebox[\linewidth][l]{\hspace{3.0em}#1}}
+\newcommand{\wideleft}[1]{\makebox[\linewidth][l]{\hspace{2.0em}#1}}
 
 %%%%%%%%%%%%% Mathematica code %%%%%%%%%%%%%
 \usepackage{mmacells}
@@ -109,7 +102,7 @@
 	morefv={gobble=0},
 	linklocaluri=mma/symbol/definition:#1,
 	morecellgraphics={yoffset=0ex},
-	fv={formatcom*=\small\normalfont\ttfamily},
+	fv={formatcom*=\footnotesize\normalfont\ttfamily},
 	labelsep=0.em,
 }
 
@@ -128,7 +121,7 @@
 \definecolor{backgroundColour}{rgb}{0.99,0.99,0.98}
 \lstdefinestyle{myStyle}{
 	language = C++,
-	basicstyle = {\ttfamily \small \color{darkgrey}},
+	basicstyle = {\ttfamily \footnotesize \color{darkgrey}},
 	backgroundcolor = {\color{backcolor}},
 	commentstyle=\color{codegreen},
 	stringstyle = {\color{string-color}},
@@ -157,7 +150,7 @@
 	tabsize=2
 }
 \lstdefinestyle{genStyle}{
-	basicstyle = {\ttfamily \small \color{darkgrey}},
+	basicstyle = {\ttfamily \footnotesize \color{darkgrey}},
 	backgroundcolor = {\color{backcolor}},
 	commentstyle=\color{codegreen},
 	stringstyle = {\color{string-color}},
@@ -212,6 +205,7 @@
 \newcommand{\SeDecA}{\texttt{SeDecA}\xspace}
 \newcommand{\AnSEL}{\texttt{AnSEL}\xspace}
 \newcommand{\COEN}{\texttt{COEN}\xspace}
+\newcommand{\CoBra}{\texttt{CoBra}\xspace}
 \newcommand{\tinytext}[1]{\text{\tiny{#1}}}
 \newcommand{\TensorBases}{\texttt{TensorBases}\xspace}
 \newcommand{\FormTracer}{\texttt{FormTracer}\xspace}
@@ -228,56 +222,90 @@
 
 %%%%%%%%%%%%% Title and hypersetup %%%%%%%%%%%%%
 \newcommand{\gettitle}{FunKit: A computer algebra toolkit for functional approaches}
-\newcommand{\orcid}[1]{\href{https://orcid.org/#1}{\includegraphics[height=1.9ex,width=1.9ex]{orcid.png}}}
+
+\fancypagestyle{SPstyle}{
+\fancyhf{}
+\lhead{\colorbox{scipostblue}{\bf \color{white} ~SciPost Physics Codebases }}
+\rhead{{\bf \color{scipostdeepblue} ~Submission }}
+\renewcommand{\headrulewidth}{1pt}
+\fancyfoot[C]{\textbf{\thepage}}
+}
+
+\newtcolorbox{refbox}[1]{
+	enhanced jigsaw, breakable,
+	title={#1},
+	title filled=false,
+	colback=pastelblue!5!white,
+	colframe=pastelblue,
+	fonttitle=\bfseries,
+	fontupper=\small
+}
+\newcommand{\refentry}{\par\addvspace{1.5ex}\noindent\hangindent=1.5em\hangafter=1 }
+\newcommand{\refdesc}{\\*}
+
+\makeatletter
+\AtBeginDocument{\let\lst@MakeCaption\caption@ORI@lst@MakeCaption}
+\makeatother
+
+\emergencystretch=3em
 
 \begin{document}
 
-\begin{frontmatter}
-	\renewcommand{\thefootnote}{\fnsymbol{footnote}}
-	\title{\gettitle}
-	\author[a]{Franz R. Sattler \orcid{0000-0003-1744-9456}\,\footnote{
-			\href{mailto:fsattler@physik.uni-bielefeld.de}{fsattler@physik.uni-bielefeld.de}
-	}}
-	\address[a]{Fakult{\"a}t f{\"u}r Physik, Universit{\"a}t Bielefeld, D-33615 Bielefeld, Germany}
-	
-	\begin{abstract}
-	We introduce \FunKit, a Mathematica package for the derivation and tracing of functional equations from arbitrary master equations.
-	\FunKit provides an expression vocabulary and a set of rules that allow for derivations in any given field theory and master equation. It also allows users to add extensions for more specific equation systems.
-	Therefore, it can be used in a wide range of situations, for example Dyson--Schwinger or functional RG equations, flowing reparametrisations, nPI equations, (modified) STIs and WTIs, functional Polchinski and Wegner flows, functional master equations with sources, and many others.
-	Besides interfacing with the \FORM language to trace large tensor expressions efficiently, \FunKit also provides facilities to export arbitrary Mathematica expressions to C++, Julia or Fortran code, including the results of derivations, which can then be evaluated numerically.
-	Both the tracing and code generation can also be used independently and in combination with other packages.
-	\end{abstract}
+\pagestyle{SPstyle}
 
-\end{frontmatter}
+\begin{center}{\Large \textbf{\color{scipostdeepblue}{\gettitle}}}\end{center}
+
+\begin{center}\textbf{
+Franz R. Sattler\textsuperscript{1$\star$}
+}\end{center}
+
+\begin{center}
+{\bf 1} Fakult{\"a}t f{\"u}r Physik, Universit{\"a}t Bielefeld, D-33615 Bielefeld, Germany
+\\[\baselineskip]
+$\star$ \href{mailto:fsattler@physik.uni-bielefeld.de}{\small fsattler@physik.uni-bielefeld.de}
+\end{center}
 
 
-%%%%%%%%%%%%%%%%%%%
-\vspace{-0.2cm}
-{\bf PROGRAM SUMMARY}\\\vspace{-0.3cm}
+\section*{\color{scipostdeepblue}{Abstract}}
+\textbf{\boldmath{%
+We introduce \FunKit, a Mathematica package for the derivation and tracing of functional equations from arbitrary master equations.
+It can be used for a wide range of applications, e.g. Dyson--Schwinger equations, functional RG flows with the Wetterich equation, the generalised flow equation, Polchinski and Wegner flows, as well as nPI equations, (modified) STIs and WTIs, and many others.
+Besides interfacing with the \FORM language to trace large tensor expressions efficiently, \FunKit also provides facilities to export arbitrary Mathematica expressions to C++, Julia or Fortran code.
+Both the tracing and code generation can be used independently and in combination with other packages.
+}}
 
-\begin{small}
-	\noindent
-	{\em Program Title:} \FunKit \\
-	{\em Developer's repository link}:  \url{https://github.com/satfra/FunKit} \\
-	{\em Licensing provisions:} GPLv3                                   \\
-	{\em Programming language:} Mathematica                                  \\
-	{\em Computer:}  Linux, macOS, partially Windows                           \\
-	{\em Nature of problem:} Derive functional equations in QFTs with any given master equation, from specification of theory and master equation, to executable code.\\
-	{\em Solution method:} Full pipeline for typical tasks in computer algebra for functional methods. Implementation of a vocabulary that can handle a wide range of functional expressions including Grassmann fields and functional derivatives. Use of \FormTracer \cite{Cyrol:2016zqb} and \TensorBases \cite{Braun:2025gvq} to allow for tracing of group structures of resulting diagrams. \\
-	{\em Unusual features:} Fully user-extensible vocabulary: arbitrary master equations, custom indexed objects, and custom functional-derivative rules. Multi-index derivatives, multi-loop momentum and group routing, source fields, and topological identification of any diagrams. Cached \FORM-based tracing and register-budgeted C++/Julia/Fortran code generation suitable for CPU and GPU solvers. Format-conversion layers to and from \DoFun and \QMeS.	\\
-\end{small}
+\vspace{\baselineskip}
 
-\vspace{-0.7cm}
+\noindent\textcolor{white!90!black}{%
+\fbox{\parbox{0.975\linewidth}{%
+\textcolor{white!40!black}{\begin{tabular}{lr}%
+  \begin{minipage}{0.6\textwidth}%
+    {\small Copyright attribution to authors. \newline
+    This work is a submission to SciPost Physics Codebases. \newline
+    License information to appear upon publication. \newline
+    Publication information to appear upon publication.}
+  \end{minipage} & \begin{minipage}{0.4\textwidth}
+    {\small Received Date \newline Accepted Date \newline Published Date}%
+  \end{minipage}
+\end{tabular}}
+}}
+}
 
+
+\linenumbers
+
+\vspace{10pt}
+\noindent\rule{\textwidth}{1pt}
 \tableofcontents
+\noindent\rule{\textwidth}{1pt}
+\vspace{10pt}
 
-%\tableofcontents
-%\vspace{-6ex}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}
 \label{sec:Introduction}
 
-Functional computations, utilising e.g. the functional Renormalisation Group (fRG) or Dyson--Schwinger equations (DSE), allow for the direct calculation of non-perturbative aspects of quantum field theories. They have been utilised with great success in a broad range of physical situations from condensed matter to QCD to ultracold atoms. For some reviews and introductions to the topic see, e.g., \cite{Roberts:1994dr,Roberts:2000aa,Berges:2000ew,Maris:2003vk,Pawlowski:2005xe,Gies:2006wv,Fischer:2006ub,Delamotte:2007pf,Rosten:2010vm,Metzner_2012,Bashir:2012fs,Fischer:2018sdj,Dupuis:2020fhh,Pawlowski:2020qer,Fu:2022gou,Fischer:2026uni}.
+Functional computations, utilising e.g. the functional Renormalisation Group (fRG) or Dyson--Schwinger equations (DSE), allow for the direct calculation of non-perturbative aspects of quantum field theories. They have been utilised with great success in a broad range of physical situations from condensed matter to QCD, quantum gravity and ultracold atoms. For some reviews and introductions to the topic see, e.g., \cite{Roberts:1994dr,Roberts:2000aa,Berges:2000ew,Maris:2003vk,Pawlowski:2005xe,Gies:2006wv,Fischer:2006ub,Delamotte:2007pf,Rosten:2010vm,Metzner_2012,Bashir:2012fs,Fischer:2018sdj,Dupuis:2020fhh,Pawlowski:2020qer,Fu:2022gou,Fischer:2026uni}.
 
 Such functional approaches require the derivation of closed expressions for a set of vertices of a given theory. Expressions for all vertices can be obtained by taking functional derivatives of a given master equation, for example the Wetterich equation \cite{Wetterich:1992yh} and DSEs \cite{Dyson1, Schwinger1, Schwinger2}, or other functional equations derived from symmetry properties.
 Such an approach allows non-perturbative access to all correlation functions of the theory while maintaining a finite number of loops in the exact expressions for each vertex. However, an infinite tower of functional equations ensues, which has to be truncated while maintaining all relevant physics.
@@ -287,22 +315,24 @@ For QCD or even just Yang--Mills theory, one obtains flow equations or DSEs whic
 Additionally, new approaches to functional methods, e.g. spectral fRG flows \cite{Braun:2022mgx} or flowing reparametrisations in fRG, Polchinski or Wegner flows \cite{Ihssen:2023nqd, Ihssen:2024ihp}, require different diagrammatic building blocks that cannot be easily achieved with already established software for automated analytic functional derivations.
 
 There are already a number of powerful libraries available for the computer-algebraic derivation of functional equations. Among these are \DoFun \cite{Alkofer:2008nt,Huber:2011qr,Huber:2019dkb} and \QMeS \cite{Pawlowski:2021tkk}, which concern themselves with the derivation of functional equations from master equations but are restricted to specific master equations. 
-The \FormTracer \cite{Cyrol:2016zqb} and the \TensorBases packages \cite{Braun:2025gvq} provide tools to trace the tensorial structure of the resulting diagrams using the symbolic language of \FORM~\cite{Vermaseren:2000nd,Ruijl:2017dtg}.
+The \FormTracer \cite{Cyrol:2016zqb} and the \TensorBases packages \cite{Braun:2025gvq} provide tools to trace the tensorial structure of the resulting diagrams using the symbolic language of \FORM~\cite{Vermaseren:2000nd,Ruijl:2017dtg, Davies:2026cci}.
 For a general guide to the derivation of functional equations, also using the aforementioned tools, we refer the reader to the recent review \cite{Huber:2025cbd}.
 
-With \FunKit, we aim to provide a fast, convenient and comprehensive solution for the derivation of arbitrary functional equations.
-We provide a complete pipeline to allow for the specification of the theory, the taking of functional derivatives, diagram simplification, the specification of interaction bases, tracing of tensor structures, and the export to C++, Julia or Fortran code for numerical evaluation.
+All of these tools cover a part of a full derivation pipeline that is typically needed by practitioners of functional calculations: the derivation of diagrams, or the tracing thereof, or turning these into functioning code to be used in a lower-level programming language. The development of large and complex truncations, which becomes increasingly feasible today, is significantly eased through an appropriate fully integrated tooling that allows to describe the derivation workflow from start to finish without additional dependencies.
 
+With \FunKit, we aim to provide a fast, convenient and comprehensive solution for the derivation of arbitrary functional equations.
+\FunKit provides a complete pipeline to allow for the specification of the theory, the taking of functional derivatives, diagram simplification, the specification of interaction bases, tracing of tensor structures, and the export to C++, Julia or Fortran code for numerical evaluation.
 To trace tensor structures, \FunKit builds on \texttt{FormTracer} and \texttt{TensorBases}, while functional derivatives and diagram comparisons are implemented in a reliable manner by using a superindex notation, making it possible to handle any given (user-specified) master equation.
 
-\FunKit also aims to be fast by automatically parallelising tasks during derivations, using a mixture of optimisation algorithms of the \FORM package and Mathematica simplifications to process the output from the tracing of tensor structures, and providing a sophisticated optimisation algorithm for C++, Julia and Fortran code output.
-These latter two functionalities, i.e., the helpers for efficient tensor tracing and the generation of highly optimised C++, Julia or Fortran code, can be used independently of the analytic tools. 
-This also allows \DoFun or \QMeS output, or otherwise derived equations, to be further processed by \FunKit. We explicitly provide compatibility layers to translate from and to the \DoFun and \QMeS Mathematica notations (see the function references in \Cref{app:all_func}). In particular, this allows for an easy inclusion of \FunKit into already existing computer algebra pipelines.
-Furthermore, its modular architecture and high test coverage also make \FunKit  easily maintainable and expandable in the future.
+\FunKit also aims to be fast by automatically parallelising tasks during derivations, using a mixture of optimisation algorithms of the \FORM package and Mathematica simplifications to process the output from the tracing of tensor structures, and providing optimisation of C++, Julia and Fortran code output.
+Furthermore, both the efficient tensor tracing and the generation of highly optimised C++, Julia or Fortran code can be used independently of the analytic tools. 
+This also allows \DoFun or \QMeS output, or otherwise derived equations, to be further processed by \FunKit. We explicitly provide compatibility layers to translate from and to the \DoFun and \QMeS Mathematica notations. In particular, this allows for an easy inclusion of \FunKit into already existing computer algebra pipelines.
+Its modular architecture and high test coverage also make \FunKit easily maintainable and expandable in the future. \FunKit is already internally being used by the fQCD collaboration and is the symbolic backend of \DiFfRG \cite{Sattler:2024ozv}.
 
 
 \begin{figure*}[t]
 	\centering
+	\resizebox{\linewidth}{!}{\small
 	\begin{tikzpicture}[
 		node distance=3.5cm,
 		block/.style={
@@ -327,7 +357,7 @@ Furthermore, its modular architecture and high test coverage also make \FunKit  
 			font=\small\itshape
 		}
 		]
-		\node[block] (theory) {\textbf{Theory\,\,\,\, Specification}\\
+		\node[block] (theory) {\textbf{Theory\\ Specification}\\
 			\textit{Fields, truncation, interaction bases}};
 		\node[block, right of=theory] (derivatives) {\textbf{Functional Derivatives}\\
 			\textit{FTakeDerivatives[...]}};
@@ -350,7 +380,7 @@ Furthermore, its modular architecture and high test coverage also make \FunKit  
 		\node[label, above of=routing, yshift=-2.5cm] {Routing};
 		\node[label, above of=tracing, yshift=-2.5cm] {Evaluation};
 		\node[label, above of=code, yshift=-2.5cm] {Output};
-	\end{tikzpicture}
+	\end{tikzpicture}}
 	\caption{FunKit workflow: From theory specification to numerical evaluation.}
 	\label{fig:workflow}
 \end{figure*}
@@ -373,7 +403,7 @@ With \FunKit, these steps translate to certain calls to \FunKit's functions that
 	\item Use the function \mathem{\mmaDef{FTakeDerivatives}} to take derivatives with respect to two fields.
 	\item Use \mathem{\mmaDef{FTruncate}} to discard any diagrams that include vertices not in the truncation.
 	\item Use \mathem{\mmaDef{FRoute}} to route all momenta in the expression and group them by loop order.
-	\item[(5.)] Create diagrammatic rules and trace group tensors with \mathem{\mmaDef{FMakeDiagrammaticRules}} and \mathem{\mmaDef{FormTrace}}.
+	\item[(5.)] Create diagrammatic rules and trace tensors with \mathem{\mmaDef{FMakeDiagrammaticRules}} and \mathem{\mmaDef{FormTrace}}.
 	\item[(6.)] Output the result as fully optimised Julia, C++ or Fortran code.
 \end{enumerate}
 %
@@ -382,20 +412,22 @@ This workflow is also shown in \Cref{fig:workflow} and precisely corresponds to 
 \begin{mmaCell}{Input}
 \mmaDef{Get}["FunKit\`{}"]
 \mmaDef{FSetGlobalSetup}[<|"FieldSpace" -> <|"Commuting" -> \{Phi[p]\}|>,
-                  "Truncation" -> <|\mmaDef{GammaN} -> \{\{Phi,Phi,Phi\}, \{Phi,Phi,Phi,Phi\}\},
-                                    \mmaDef{Propagator} -> \{\{Phi,Phi\}\},
-                                    \mmaDef{Rdot} -> \{\{Phi,Phi\}\}|>|>];
+                  "Truncation" -> <|
+                    \mmaDef{GammaN} -> \{\{Phi,Phi,Phi\}, \{Phi,Phi,Phi,Phi\}\},
+                    \mmaDef{Propagator} -> \{\{Phi,Phi\}\},
+                    \mmaDef{Rdot} -> \{\{Phi,Phi\}\}|>|>];
 \mmaDef{FAddTexStyles}[Phi->"{\textbackslash\textbackslash}phi"];
-\mmaDef{FTakeDerivatives}[\mmaDef{WetterichEquation},\{Phi[i1],Phi[i2]\}]//\mmaDef{FTruncate}//\mmaDef{FPlot}//\mmaDef{FRoute}//\mmaDef{FPrint};
+\mmaDef{FTakeDerivatives}[\mmaDef{WetterichEquation},\{Phi[i1],Phi[i2]\}]//\mmaDef{FTruncate}//
+  \mmaDef{FPlot}//\mmaDef{FRoute}//\mmaDef{FPrint};
 \end{mmaCell}
 %
 \vspace{-0.5ex}
-\noindent\hspace{3.0em}\diagram{diagram_0}
+\noindent\hspace{2.0em}\diagram{diagram_0}
 \vspace{-1.5ex}
 \begin{equation*}
-\wideleft{\footnotesize$%
-	\begin{aligned}\  &\int_{l_1}G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\Gamma_{\phi^{c}\phi^{a}\phi^{d}}(l_1-p_1,-l_1,p_1)\,G_{\phi^{c}\phi^{c}}(l_1-p_1,p_1-l_1)\,\Gamma_{\phi^{a}\phi^{c}\phi^{d}}(l_1,p_1-l_1,-p_1)\,G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\partial_t R_{\phi^{a}\phi^{a}}(-l_1,l_1)
-		\\ &\,+\,\int_{l_1}\left(-\frac{1}{2}\,G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\Gamma_{\phi^{a}\phi^{a}\phi^{c}\phi^{c}}(l_1,-l_1,-p_1,p_1)\,G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\partial_t R_{\phi^{a}\phi^{a}}(-l_1,l_1)\right)
+\wideleft{\scriptsize\medmuskip=0mu$%
+	\begin{aligned}\  &\int_{l_1}G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\Gamma_{\phi^{c}\phi^{d}\phi^{a}}(p_1,l_1-p_1,-l_1)\,G_{\phi^{d}\phi^{d}}(p_1-l_1,l_1-p_1)\,\Gamma_{\phi^{c}\phi^{a}\phi^{d}}(-p_1,l_1,p_1-l_1)\,G_{\phi^{a}\phi^{a}}(-l_1,l_1)\,\partial_t R_{\phi^{a}\phi^{a}}(-l_1,l_1)
+		\\ &\,+\,\int_{l_1}\left(-\frac{1}{2}\,G_{\phi^{a}\phi^{a}}(-l_1,l_1)\,\Gamma_{\phi^{c}\phi^{c}\phi^{a}\phi^{a}}(-p_1,p_1,-l_1,l_1)\,G_{\phi^{a}\phi^{a}}(l_1,-l_1)\,\partial_t R_{\phi^{a}\phi^{a}}(l_1,-l_1)\right)
 	\end{aligned}
 $}
 \end{equation*}
@@ -420,8 +452,8 @@ We add green boxes throughout the text that provide additional information on th
 		colback=pastelblue!5!white,
 		colframe=pastelblue,
 		fonttitle=\bfseries]
-		\small
-		\begin{tabular}{p{6.0cm} p{9.2cm}}
+		\footnotesize
+		\begin{tabular}{p{6.4cm} p{6.5cm}}
 			\toprule
 			\textbf{Notebook (repo path)} & \textbf{Description} \\
 			\midrule
@@ -447,7 +479,8 @@ We add green boxes throughout the text that provide additional information on th
 To follow the code examples, one may install the package from inside a Mathematica notebook using
 %
 \begin{mmaCell}{Input}
-\mmaDef{Import}["https://raw.githubusercontent.com/satfra/FunKit/main/FunKitInstaller.m"]
+\mmaDef{Import}[
+  "https://raw.githubusercontent.com/satfra/FunKit/main/FunKitInstaller.m"]
 \end{mmaCell}
 %
 If the package is already installed, import \FunKit with
@@ -456,7 +489,7 @@ If the package is already installed, import \FunKit with
 \mmaDef{Get}["FunKit\`{}"]
 \end{mmaCell}
 %
-\FunKit's source code and examples are available in a GitHub repository \cite{FunKitRepo}.
+\FunKit's source code and examples are available under the GPLv3 licence in a GitHub repository \cite{FunKitRepo}.
 The \FunKit package has no requirements except for either a Mathematica version $\geq 11.0$ or a corresponding free WolframEngine installation.
 While Linux and macOS are fully supported, \FunKit on Windows has only partial feature support, as \FORM does not support execution on Windows systems. Tracing group structures and creating diagrammatic rules is thus unavailable by default on Windows. If the user is able to provide a working \FormTracer installation, they can set \mathem{\mmaDef{$UseFORMOnWindows}=True} before loading the package to enable all functionality.
 We recommend using \FunKit via WSL (Windows Subsystem for Linux), which always allows one to utilise the full feature~set.
@@ -469,8 +502,10 @@ Besides the guided explanations in this work, documentation on all functions pro
 \end{mmaCell}
 \begin{mmaCell}{Output}
 FDOp[field[index]]
-Represents a functional derivative operator \({\delta}\)/\({\delta}\)field acting on everything to its right. 
-FDOp operators are resolved using FResolveDerivatives or FResolveFDOp functions.
+Represents a functional derivative operator \({\delta}\)/\({\delta}\)field acting on everything
+to its right.
+FDOp operators are resolved using FResolveDerivatives or
+FResolveFDOp functions.
 \end{mmaCell}
 %
 Inside a notebook, a brief overview can be accessed using \mathem{\mmaDef{FInfo[]}}.
@@ -483,31 +518,32 @@ We also provide several example notebooks where the derivation of certain theori
 		colback=pastelblue!5!white,
 		colframe=pastelblue,
 		fonttitle=\bfseries]
-		\begin{tabular}{p{3.8cm} p{2.2cm}  p{8.7cm}}
+		\footnotesize
+		\begin{tabular}{p{3.6cm} p{1.9cm} p{7.2cm}}
 			\toprule
 			Mathematica&Expression&Description \\
 			\midrule
 			%
 			\mathem{\mmaDef{AnyField}[a]} & $\Phi^a$ &
-			\small Superfield with multi-index $a$. \\[2ex]
+			Superfield with multi-index $a$. \\[2ex]
 			%
 			\mathem{Psi[a]} &  $\psi^a$ &
-			\small Explicit field with a multi-index $a$, e.g. for a fermion $a=(d,F,C)$ (Dirac, flavour and colour groups). \\[2ex]
+			Explicit field with a multi-index $a$, e.g. for a fermion $a=(d,F,C)$ (Dirac, flavour and colour groups). \\[2ex]
 			%
 			$\gamma$\mathem{[{...},{a,b}]} & $\gamma^{ab}$ &
-			\small Field metric used to raise/lower superindices: $\gamma^{ab}\Gamma_b=\Gamma^a$, see \eqref{eq:metric}. \\[2.5ex]
+			Field metric used to raise/lower superindices: $\gamma^{ab}\Gamma_b=\Gamma^a$, see \eqref{eq:metric}. \\[2.5ex]
 			%
 			\mathem{\mmaDef{FMinus}[{...},{a,b}]} & $(-1)^{ab}$ &
-			\small Sign object for fermion permutations: $\hspace{4.2cm}$ for example \mathem{\mmaDef{FMinus}[{Psi,Psi},{a,b}]} = $-1$, see \eqref{eq:fminus}. \\[2ex]
+			Sign object for fermion permutations, for example \mathem{\mmaDef{FMinus}[{Psi,Psi},{a,b}]} = $-1$, see \eqref{eq:fminus}. \\[2ex]
 			%
 			\mathem{\mmaDef{FEx}[\mmaDef{FTerm}[...], ...]} & $ $ &
-			\small \mathem{\mmaDef{FTerm}}: a non‑commutative product (ordered factors). $\hspace{1.6cm}$ \mathem{\mmaDef{FEx}}: sum of \mathem{\mmaDef{FTerm}}s (main container). \\[2ex]
+			\mathem{\mmaDef{FTerm}}: a non‑commutative product (ordered factors).\newline \mathem{\mmaDef{FEx}}: sum of \mathem{\mmaDef{FTerm}}s (main container). \\[2ex]
 			%
-			\mathem{\mmaDef{GammaN}}, \mathem{\mmaDef{S}}, \mathem{\mmaDef{Propagator}}, $\quad$ \mathem{\mmaDef{R}}, \mathem{\mmaDef{Rdot}} & $\Gamma$, $S$, $G$, $\qquad\quad$ $R$, $\partial_tR$ &
-			\small Indexed objects: 1PI vertices $\Gamma$ (\mathem{\mmaDef{GammaN}}), classical vertices $S$ (\mathem{\mmaDef{S}}), propagator $G^{ab}$ (\mathem{\mmaDef{Propagator}}), regulator $R_{ab}$ (\mathem{\mmaDef{R}}) and its derivative~$\partial_t R_{ab}$~(\mathem{\mmaDef{Rdot}}). \\[3ex]
+			\mathem{\mmaDef{GammaN}}, \mathem{\mmaDef{S}}, \mathem{\mmaDef{Propagator}},\newline \mathem{\mmaDef{R}}, \mathem{\mmaDef{Rdot}} & $\Gamma$, $S$, $G$,\newline $R$, $\partial_tR$ &
+			Indexed objects: 1PI vertices $\Gamma$ (\mathem{\mmaDef{GammaN}}), classical vertices $S$ (\mathem{\mmaDef{S}}), propagator $G^{ab}$ (\mathem{\mmaDef{Propagator}}), regulator $R_{ab}$ (\mathem{\mmaDef{R}}) and its derivative~$\partial_t R_{ab}$~(\mathem{\mmaDef{Rdot}}). \\[3ex]
 			%
 			\mathem{\mmaDef{FDOp}[...]} & $\frac{\delta}{\delta \Phi^a}$ &
-			\small Functional derivative operator acting on the remainder of the term. E.g. \mathem{\mmaDef{FDOp}[A[i]]} = $\frac{\delta}{\delta A^i}$, or \mathem{\mmaDef{FDOp}[\mmaDef{R}[{A,A},{-a,-b}]]} = $\frac{\delta}{\delta R_{ab}}$.\\[2.5ex]
+			Functional derivative operator acting on the remainder of the term. E.g. \mathem{\mmaDef{FDOp}[A[i]]} = $\frac{\delta}{\delta A^i}$, or \mathem{\mmaDef{FDOp}[\mmaDef{R}[{A,A},{-a,-b}]]} = $\frac{\delta}{\delta R_{ab}}$.\\[2.5ex]
 			%
 			\mathem{\mmaDef{SymmetryFactor}[...]} & $\textrm{Sym}_{a_1a_2\ldots}$ &
 			The symmetry factor $\textrm{Sym}_{a_1a_2\ldots}$ that arises in \labelcref{eq:symDeriv} is represented as \mathem{\mmaDef{SymmetryFactor}[{\mmaDef{AnyField},\mmaDef{AnyField},...},{a1,a2,...}]}.\\
@@ -623,7 +659,7 @@ For later reference, let us here consider an example: we take the ghost part of 
 	 &= \int_p \bar{c}_a(-p) p^2 \delta^{ab} c_b(p) + i\int_{p,q}\bar{c}_a(p) \left( p_\mu gf^{abc}A^c_\mu(-p-q)\right) c_b(q)\,,
 \end{align}
 %
-where $a,b,c$ are adjoint colour indices, $f^{abc}$ is the structure constant of the Lie algebra, and $\int_p = \int \frac{d^dp}{(2\pi)^d}$.
+where $a,b,c$ are adjoint colour indices, $f^{abc}$ is the structure constant of the Lie algebra, $D_\mu^{ab}$ is the covariant derivative in the adjoint representation, and $\int_p = \int \frac{d^dp}{(2\pi)^d}$.
 Note also that we have performed a partial integration in the second term.
 Consequently, we immediately infer the ghost two-point function and the ghost-gluon vertex as
 %
@@ -664,12 +700,13 @@ We use the Wetterich equation \cite{Wetterich:1992yh} as a first example of how 
 	\label{eq:Wetterich}
 \end{equation}
 %
-with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
+with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT, and we assume the regulator insertion into the generating functional to be $\Phi^aR_{ab}\Phi^b$. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
 In \FunKit, \labelcref{eq:Wetterich} can be written as the \mathem{\mmaDef{FTerm}}
 %
 
 \begin{mmaCell}{Input}
-wEq = \mmaDef{FTerm}[1/2, \mmaDef{Propagator}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{a,b\}], \mmaDef{Rdot}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]]
+wEq = \mmaDef{FTerm}[1/2, \mmaDef{Propagator}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{a,b\}],
+  \mmaDef{Rdot}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]]
 \end{mmaCell}
 %
 A single term in a functional equation is described using the \mathem{\mmaDef{FTerm}} tag, which encloses a list of factors, multiplied in the precise order as they appear inside \mathem{\mmaDef{FTerm}}. In other words, it represents a non-commutative product.
@@ -710,7 +747,7 @@ Lowered superindices are, in both notations, indicated by a minus sign; upper in
 
 Sums of functional equations are represented using the \mathem{\mmaDef{FEx}} tag. \mathem{\mmaDef{FEx}} can only contain \mathem{\mmaDef{FTerm}}s, and the \mathem{\mmaDef{FEx}} represents their sum.
 %
-As an example, we take the generalised flow equation
+As an example, we take the generalised flow equation \cite{Pawlowski:2005xe}
 %
 \begin{equation}
 	\partial_t \Gamma = -\dot\Phi^a\Gamma_a + \frac{1}{2}G^{ac}\left(\gamma_c^{\phantom{c}b}\partial_t + 2\frac{\delta\dot{\Phi}^b}{\delta\Phi^c}\right){R}_{ab}
@@ -726,16 +763,19 @@ which has three distinct terms. With \FunKit's notation, it can be expressed~as
   \mmaDef{FTerm}[-PhiDot[\{\mmaDef{AnyField}\},\{a\}], \mmaDef{GammaN}[\{\mmaDef{AnyField}\},\{-a\}]],
   \mmaDef{FTerm}[1/2, \mmaDef{Propagator}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{a,c\}],
     \mmaDef{FEx}[
-      \mmaDef{FTerm}[\({\gamma}\)[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-c,b\}], \mmaDef{Rdot}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]],
-      \mmaDef{FTerm}[\mmaDef{FDOp}[\mmaDef{AnyField}[c]],PhiDot[b],\mmaDef{R}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]]
+      \mmaDef{FTerm}[\({\gamma}\)[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-c,b\}],
+        \mmaDef{Rdot}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]],
+      \mmaDef{FTerm}[2, \mmaDef{FDOp}[\mmaDef{AnyField}[c]],PhiDot[\{\mmaDef{AnyField}\},\{b\}],\mmaDef{R}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]]
      ]
    ]
  ]
 \end{mmaCell}
 \begin{mmaCell}{Output}
 FEx[FTerm[-PhiDot[\{AnyField\},\{a\}],GammaN[\{AnyField\},\{-a\}]],
-  FTerm[1/2,Propagator[\{AnyField,AnyField\},\{a,c\}],\({\gamma}\)[\{AnyField,AnyField\},\{-c,b\}],Rdot[\{AnyField,AnyField\},\{-a,-b\}]],
-  FTerm[1/2,Propagator[\{AnyField,AnyField\},\{a,c\}],FDOp[AnyField[c]],PhiDot[b],R[\{AnyField,AnyField\},\{-a,-b\}]]]
+  FTerm[1/2,Propagator[\{AnyField,AnyField\},\{a,c\}],
+    \({\gamma}\)[\{AnyField,AnyField\},\{-c,b\}],Rdot[\{AnyField,AnyField\},\{-a,-b\}]],
+  FTerm[Propagator[\{AnyField,AnyField\},\{a,c\}],
+    FDOp[AnyField[c]],PhiDot[b],R[\{AnyField,AnyField\},\{-a,-b\}]]]
 \end{mmaCell}
 %
 In the above, we have first informed \FunKit about a user-defined correlation function, \mathem{\mmaDef{PhiDot}} $\equiv \dot{\Phi}$, and instructed it to never change the position of the last index (i.e., the superindex specifying $\Phi$ itself).
@@ -790,7 +830,10 @@ fields = <|
 \end{mmaCell}
 %
 The gauge field \mathem{A} is a commuting field and has no partner field. In contrast, there are anti-ghosts and ghosts \mathem{cb}, \mathem{c}, hence they are specified as a pair in a nested list.
-Although they anti-commute, ghosts are periodic in imaginary time and thus carry bosonic Matsubara frequencies; this is declared with the optional entry \mathem{"BoseStatistics"} and only affects the routing of loop momenta.
+
+The optional entries \mathem{"BoseStatistics"} and \mathem{"FermiStatistics"} declare whether the momenta of a field carry bosonic or fermionic Matsubara frequencies at finite temperature. Both are lists of field names, and naming one field of a pair also covers its partner. By default, commuting fields are bosonic and Grassmann fields are fermionic. Ghosts are an exception: they anti-commute, but are periodic in imaginary time and thus carry bosonic Matsubara frequencies. This has to be declared explicitly.
+Note that the statistics only affect the routing of momenta, see \Cref{sec:routing}.
+
 Fields are always specified together with their full index structure. 
 In the above case of Yang--Mills theory, all fields have both momentum and additional group structure.  The momentum is then the first argument of the field and a list of all group indices gives the (optional) second argument.
 A momentum variable is always obligatory, i.e., a purely scalar field space would be specified as
@@ -848,24 +891,25 @@ This will yield a rather large expression, which we can visualise using the \mat
 \end{mmaCell}
 \vspace{-1.5ex}
 \begin{equation*}
-\wideleft{\footnotesize$%
-		\begin{aligned}\  &\Big(\,\frac{1}{2} (-1)^{A^{i_1}a} (-1)^{A^{i_2}a} (-1)^{cc} (-1)^{ee}
-			\\&\,\,+\frac{1}{2} (-1)^{A^{i_1}f} (-1)^{A^{i_2}f} (-1)^{af} (-1)^{bA^{i_1}} (-1)^{ba} (-1)^{bb} (-1)^{cA^{i_1}} (-1)^{cb} (-1)^{dA^{i_2}} (-1)^{dc} (-1)^{dd} (-1)^{eA^{i_2}} (-1)^{ed} (-1)^{fe}\,\Big)
+\wideleft{\scriptsize$%
+		\begin{aligned}\  &\Big(\,\frac{1}{2} (-1)^{A^{i_1}d} (-1)^{A^{i_1}f} (-1)^{af} (-1)^{bA^{i_1}} (-1)^{ba} (-1)^{bb} (-1)^{cA^{i_1}} (-1)^{cb} 
+			\\&\,\quad\times(-1)^{dA^{i_1}} (-1)^{dA^{i_2}} (-1)^{dc} (-1)^{dd} (-1)^{eA^{i_2}} (-1)^{ed} (-1)^{fA^{i_2}} (-1)^{fe}
+			\\&\,\,+\frac{1}{2} (-1)^{aA^{i_1}} (-1)^{aA^{i_2}} (-1)^{cc} (-1)^{ee}\,\Big)
 			\\&\,\quad\times\,G^{ab}\,\Gamma_{bA^{i_1}c}\,G^{cd}\,\Gamma_{dA^{i_2}e}\,G^{ef}\,\partial_t R_{af}
-			\\ &\,+\,\left(-\frac{1}{2} (-1)^{A^{i_1}a} (-1)^{A^{i_1}b} (-1)^{A^{i_2}a} (-1)^{cc}\,G^{ab}\,\Gamma_{A^{i_1}bA^{i_2}c}\,G^{cd}\,\partial_t R_{ad}\right)
+			\\ &\,+\,\left(-\frac{1}{2} (-1)^{A^{i_1}a} (-1)^{A^{i_1}b} (-1)^{aA^{i_2}} (-1)^{cc}\,G^{ab}\,\Gamma_{A^{i_1}bA^{i_2}c}\,G^{cd}\,\partial_t R_{ad}\right)
 		\end{aligned}
 $}
 \end{equation*}
 \vspace{-2ex}
 
-\noindent\hspace{3.0em}\diagram{diagram_1}\\
+\noindent\hspace{2.0em}\diagram{diagram_1}\\
 %
 In the above, $(-1)^{ab}$ is the fermionic minus sign as defined in \labelcref{eq:fminus}, represented in \FunKit as \mmaInlineCell{Input}{\mmaDef{FMinus}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{a,b\}]}. Note additionally that, $\gamma_{ab}$ is represented as \mmaInlineCell{Input}{\mmaDef{\(\pmb{\gamma}\)}[\{\mmaDef{AnyField},\mmaDef{AnyField}\},\{-a,-b\}]}, see also \Cref{tab:notation} for an overview of the notation.
 
-\FunKit has automatically simplified the diagrams resulting from the above derivation. For finer control, the functions \mathem{\mmaDef{FResolveFDOp}} and \mathem{\mmaDef{FSimplify}} allow resolving derivatives and simplifying expressions step by step. In general, however, we recommend using \mathem{\mmaDef{FTakeDerivatives}}, as it provides the most automated workflow and generates additional simplification hints such as symmetry properties of the derivatives.
+\FunKit has automatically merged identical diagrams in the above derivation. For large expressions, this can be postponed until the truncation, see below. For finer control, the functions \mathem{\mmaDef{FResolveFDOp}} and \mathem{\mmaDef{FSimplify}} allow resolving derivatives and simplifying expressions step by step. In general, however, we recommend using \mathem{\mmaDef{FTakeDerivatives}}, as it provides the most automated workflow.
 We describe the simplification and derivative algorithms used by \FunKit in more detail in the green boxes below.
 
-\begin{tcolorbox}[title=Algorithm details: Diagram simplification,
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Diagram simplification,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -878,7 +922,7 @@ We describe the simplification and derivative algorithms used by \FunKit in more
 		\item All Diagrams with exactly the same content of objects and the same set of open indices are grouped together.
 		\item Each group is then processed in parallel: Pairs of diagrams are sequentially built and compared.
 		\item The comparison of two diagrams is performed by traversing the graphs of both at the same time and checking for identity. If the diagrams are disconnected, their sub-graphs are compared pair-wise. 
-		\item If symmetries of open indices are provided, all permutations (with possible prefactors, e.g. minus signs for fermionic permutations) are also explored.
+		\item If symmetries of open indices are provided, all permutations (with possible prefactors, e.g. minus signs for fermionic permutations) are also explored. Of all diagrams related by them, only one is kept, and the result equals the original expression only after applying \mathem{\mmaDef{FSymmetrise}}. This requires that the expression has the given symmetries, which can be tested with \mathem{\mmaDef{FCheckSymmetry}}, and that everything it is contracted with shares them. See \Cref{sec:truncating} for an example.
 		\item If the graphs are identical, they are merged. When merging, the second diagram is prepended with a factor containing all signs needed to give it precisely the same index ordering and structure as the first diagram.
 	\end{enumerate}
 	
@@ -886,7 +930,7 @@ We describe the simplification and derivative algorithms used by \FunKit in more
 
 
 
-\begin{tcolorbox}[title=Algorithm details: Derivatives,
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Derivatives,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -896,21 +940,20 @@ We describe the simplification and derivative algorithms used by \FunKit in more
 	%
 	\begin{enumerate}
 		\setlength\itemsep{0.1ex}
-		\item The derivative list is used to construct a symmetry list that encodes all permutations of the open superindices that give the same result. This is automatically annotated to the result later.
-		\item Starting with the right-most field in the derivative list, \mathem{\mmaDef{FDOp}}s are attached to the left of each \mathem{\mmaDef{FTerm}} in the given expression.
-		\item The expression is given to \mathem{\mmaDef{FResolveDerivatives}}, which recursively invokes \mathem{\mmaDef{FResolveFDOp}}:
+		\item If a list of symmetries under permutations of the open superindices is passed with the option \mathem{"Symmetries"}, it is attached to the expression. All following simplifications make use of it.
+		\item Starting with the right-most field in the derivative list, corresponding \mathem{\mmaDef{FDOp}} are attached to the left of each \mathem{\mmaDef{FTerm}} in the given expression.
+		\item The expression is given to \mathem{\mmaDef{FResolveDerivatives}}, which resolves one \mathem{\mmaDef{FDOp}} per term in each pass:
 		\begin{enumerate}
 			\setlength\itemsep{0.05ex}
-			\item Identify the right-most \mathem{\mmaDef{FDOp}} in the given \mathem{\mmaDef{FTerm}}.
-			\item Realise the product rule: If there are $n$ factors in the given \mathem{\mmaDef{FTerm}} following the position of the \mathem{\mmaDef{FDOp}}, construct $n$ new terms $F_1,\ldots,F_n$. In the term $F_i$, the \mathem{\mmaDef{FDOp}} has been commuted with $i-1$ terms that follow, attaching the resulting sign from commutation to $F_i$.
-			\item If \mathem{\mmaDef{FSetAutoSimplify}} is toggled on (default) and the number of generated terms is large, use \mathem{\mmaDef{FSimplify}} to reduce the result.
-			\item If any of the $F_i$ contain another \mathem{\mmaDef{FDOp}}, start from (a) with this term.
+			\item Identify the right-most \mathem{\mmaDef{FDOp}} in each \mathem{\mmaDef{FTerm}}.
+			\item Realise the product rule: If there are $n$ factors in the \mathem{\mmaDef{FTerm}} following the position of the \mathem{\mmaDef{FDOp}}, construct $n$ new terms $F_1,\ldots,F_n$. In the term $F_i$, the \mathem{\mmaDef{FDOp}} has been commuted with $i-1$ terms that follow, attaching the resulting sign from commutation to $F_i$.
+			\item If \mathem{\mmaDef{FSetAutoSimplify}} is toggled on (default), use \mathem{\mmaDef{FSimplify}} to merge identical terms. Due to its cost, this step is skipped if there are 32 or more terms, or more than six permutations in the symmetry list. Identical terms are then merged by \mathem{\mmaDef{FTruncate}}.
+			\item If any term still contains an \mathem{\mmaDef{FDOp}}, start again from (a).
 		\end{enumerate}
 		\item Collect all new \mathem{\mmaDef{FTerm}} in a \mathem{\mmaDef{FEx}}.
-		\item If \mathem{\mmaDef{FSetAutoSimplify}} is toggled on (default), use \mathem{\mmaDef{FSimplify}} to reduce the result.
 	\end{enumerate}
 	%
-	If the number and size of the expressions is large, \mathem{\mmaDef{FResolveFDOp}} automatically chooses to work in parallel over the generated terms.
+	The C++ backend described in \Cref{sec:CoBra} follows the same steps, but simplifies only once, after all derivatives and the truncation have been performed, as keeping the full expressions in memory does not cost performance.
 	
 \end{tcolorbox}
 
@@ -918,6 +961,7 @@ We describe the simplification and derivative algorithms used by \FunKit in more
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Truncating the output}
+\label{sec:truncating}
 
 The above equation still contains undetermined fields, which are expressed by superindices without fields in the equations and by dotted blue lines in the diagrams.
 To insert explicit fields, we first have to supply a truncation. This is done by creating a list for every correlation function or indexed object which contains all field combinations to be taken into account:
@@ -944,7 +988,6 @@ Next, we modify the setup as
 \end{mmaCell}
 %
 In the above, we have additionally told \FunKit how to render anti-ghosts when translating them to \LaTeX{} code.
-
 We can now easily truncate the above expression:
 %
 \begin{mmaCell}{Input}
@@ -952,18 +995,28 @@ We can now easily truncate the above expression:
 \end{mmaCell}
 \vspace{-1.5ex}
 \begin{equation*}
-\wideleft{\footnotesize$%
-	\begin{aligned}\  &\left(-2\,G^{c^{a}\bar{c}^{b}}\,\Gamma_{A^{i_1}\bar{c}^{c}c^{a}}\,G^{c^{d}\bar{c}^{c}}\,\Gamma_{A^{i_2}\bar{c}^{e}c^{d}}\,G^{c^{f}\bar{c}^{e}}\,\partial_t R_{\bar{c}^{b}c^{f}}\right)
-		\\ &\,+\,G^{A^{a}A^{b}}\,\Gamma_{A^{c}A^{b}A^{i_1}}\,G^{A^{c}A^{d}}\,\Gamma_{A^{e}A^{d}A^{i_2}}\,G^{A^{e}A^{f}}\,\partial_t R_{A^{f}A^{a}}
-		\\ &\,+\,\left(-\frac{1}{2}\,G^{A^{a}A^{b}}\,\Gamma_{A^{c}A^{b}A^{i_2}A^{i_1}}\,G^{A^{c}A^{d}}\,\partial_t R_{A^{d}A^{a}}\right)
+\wideleft{\scriptsize$%
+	\begin{aligned}\  &G^{A^{a}A^{b}}\,\Gamma_{A^{c}A^{a}A^{i_1}}\,G^{A^{c}A^{d}}\,\Gamma_{A^{e}A^{d}A^{i_2}}\,G^{A^{e}A^{f}}\,\partial_t R_{A^{f}A^{b}}
+		\\ &\,+\,\left(-G^{c^{a}\bar{c}^{b}}\,\Gamma_{A^{i_1}\bar{c}^{c}c^{a}}\,G^{c^{d}\bar{c}^{c}}\,\Gamma_{A^{i_2}\bar{c}^{e}c^{d}}\,G^{c^{f}\bar{c}^{e}}\,\partial_t R_{\bar{c}^{b}c^{f}}\right)
+		\\ &\,+\,\left(-G^{c^{a}\bar{c}^{b}}\,\Gamma_{A^{i_1}\bar{c}^{b}c^{c}}\,G^{c^{c}\bar{c}^{d}}\,\Gamma_{A^{i_2}\bar{c}^{d}c^{e}}\,G^{c^{e}\bar{c}^{f}}\,\partial_t R_{\bar{c}^{f}c^{a}}\right)
+		\\ &\,+\,\left(-\frac{1}{2}\,G^{A^{a}A^{b}}\,\Gamma_{A^{c}A^{a}A^{i_2}A^{i_1}}\,G^{A^{c}A^{d}}\,\partial_t R_{A^{d}A^{b}}\right)
 	\end{aligned}
 $}
 \end{equation*}
 \vspace{-1ex}
 
-\noindent\hspace{3.0em}\diagram{diagram_3}\\
+\noindent\hspace{1.0em}\diagram{diagram_3}\\
 %
-\begin{tcolorbox}[title=Algorithm details: Truncation,
+The two ghost loops can be mapped onto each other by exchanging the external gluons, $i_1\leftrightarrow i_2$. By default, \FunKit does not merge such diagrams, but one can declare the symmetry explicitly:
+%
+\begin{mmaCell}{Input}
+syms = \mmaDef{FMakeSymmetryList}[\mmaDef{FSymmetry}[\mmaDef{Symmetric}, \{i1,i2\}]];
+\mmaDef{FTakeDerivatives}[\mmaDef{wEq},\{A[i1],A[i2]\}, "Symmetries" -> syms]//\mmaDef{FTruncate}//\mmaDef{FPrint};
+\end{mmaCell}
+%
+The result contains a single ghost loop with prefactor $-2$. It is equal to the full expression only after symmetrisation in $i_1$ and $i_2$. The option should therefore only be used if the full expression has the given symmetry, and if everything it is contracted with afterwards, e.g.\ the projector, shares it.
+
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Truncation,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -986,6 +1039,7 @@ $}
 
 %%%%%%%%%%%%%%%%%%%%%%
 \subsection{Routing momenta and group indices}
+\label{sec:routing}
 
 Finally, the superfield indices have to be turned into explicit group indices, and the momenta occurring in diagrams need to be routed, thereby identifying the loop 
 momenta.
@@ -996,18 +1050,17 @@ momenta.
 \end{mmaCell}
 \vspace{-2.ex}
 \begin{equation*}
-\wideleft{\footnotesize\medmuskip=0mu$%
-	\begin{aligned}\  &\int_{l_1^{\text{(f)}}}\Big(-2\,G_{c^{a}\bar{c}^{b}}(l_1^{\text{(f)}},-l_1^{\text{(f)}})\,\Gamma_{A^{m}\bar{c}^{c}c^{a}}(p_1,l_1^{\text{(f)}}-p_1,-l_1^{\text{(f)}})\,G_{c^{e}\bar{c}^{c}}(l_1^{\text{(f)}}-p_1,p_1-l_1^{\text{(f)}})\,\Gamma_{A^{n}\bar{c}^{g}c^{e}}(-p_1,l_1^{\text{(f)}},p_1-l_1^{\text{(f)}})\,\times
-		\\[-1ex]&\hspace{10cm}
-		\,G_{c^{i}\bar{c}^{g}}(l_1^{\text{(f)}},-l_1^{\text{(f)}})\,\partial_t R_{\bar{c}^{b}c^{i}}(l_1^{\text{(f)}},-l_1^{\text{(f)}})\Big)
-		\\ &\,+\,\int_{l_1}G_{A^{a}A^{b}}(l_1,-l_1)\,\Gamma_{A^{c}A^{a}A^{m}}(l_1-p_1,-l_1,p_1)\,G_{A^{e}A^{c}}(l_1-p_1,p_1-l_1)\,\Gamma_{A^{n}A^{g}A^{e}}(-p_1,l_1,p_1-l_1)\,G_{A^{i}A^{g}}(l_1,-l_1)\,\partial_t R_{A^{i}A^{b}}(-l_1,l_1)
-		\\ &\,+\,\int_{l_1}\left(-\frac{1}{2}\,G_{A^{a}A^{b}}(l_1,-l_1)\,\Gamma_{A^{i}A^{c}A^{a}A^{j}}(-p_1,l_1,-l_1,p_1)\,G_{A^{e}A^{c}}(l_1,-l_1)\,\partial_t R_{A^{e}A^{b}}(-l_1,l_1)\right)
+\wideleft{\scriptsize\medmuskip=0mu$%
+	\begin{aligned}\  &\int_{l_1}G_{A^{a}A^{b}}(l_1,-l_1)\,\Gamma_{A^{m}A^{c}A^{a}}(p_1,l_1-p_1,-l_1)\,G_{A^{c}A^{f}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{n}A^{g}A^{f}}(-p_1,l_1,p_1-l_1)\,G_{A^{g}A^{j}}(-l_1,l_1)\,\partial_t R_{A^{j}A^{b}}(-l_1,l_1)
+		\\ &\,+\,\int_{l_1}\left(-G_{c^{a}\bar{c}^{b}}(l_1,-l_1)\,\Gamma_{A^{m}\bar{c}^{c}c^{a}}(p_1,l_1-p_1,-l_1)\,G_{c^{e}\bar{c}^{c}}(l_1-p_1,p_1-l_1)\,\Gamma_{A^{n}\bar{c}^{g}c^{e}}(-p_1,l_1,p_1-l_1)\,G_{c^{i}\bar{c}^{g}}(l_1,-l_1)\,\partial_t R_{\bar{c}^{b}c^{i}}(l_1,-l_1)\right)
+		\\ &\,+\,\int_{l_1}\left(-G_{c^{a}\bar{c}^{b}}(-l_1,l_1)\,\Gamma_{A^{m}\bar{c}^{b}c^{d}}(p_1,-l_1,l_1-p_1)\,G_{c^{d}\bar{c}^{f}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{n}\bar{c}^{f}c^{h}}(-p_1,p_1-l_1,l_1)\,G_{c^{h}\bar{c}^{j}}(-l_1,l_1)\,\partial_t R_{\bar{c}^{j}c^{a}}(-l_1,l_1)\right)
+		\\ &\,+\,\int_{l_1}\left(-\frac{1}{2}\,G_{A^{a}A^{b}}(-l_1,l_1)\,\Gamma_{A^{i}A^{j}A^{c}A^{a}}(-p_1,p_1,-l_1,l_1)\,G_{A^{c}A^{f}}(l_1,-l_1)\,\partial_t R_{A^{f}A^{b}}(l_1,-l_1)\right)
 	\end{aligned}
 $}
 \end{equation*}
 %
-Note in the above that \mathem{\mmaDef{FRoute}} marks loop momenta that are purely fermionic, here $l_1^{(f)}$. 
-This is particularly useful in finite-temperature calculations, where purely fermionic closed loops have to be summed over fermionic Matsubara frequencies. 
+As visible above, \mathem{\mmaDef{FRoute}} chooses the momentum running through the regulator insertion as the loop momentum. It therefore has the statistics of the regulated field: here, all loop momenta are bosonic, as we have declared the ghosts to have bosonic statistics. If the regulated field is fermionic, the loop momentum is instead called $l_1^{(f)}$, represented as \mathem{lf1}; see \Cref{app:NJL} for an example.
+This is particularly useful in finite-temperature calculations, where $l_1$ has to be summed over bosonic and $l_1^{(f)}$ over fermionic Matsubara frequencies.
 The \mathem{\mmaDef{FRoute}} command groups together terms with the same loop order and additionally provides both the explicit indices of all external momenta and the names of all loop momenta.
 We explain the algorithm used by the routing in the green box at the end of this section.
 
@@ -1033,7 +1086,7 @@ gluonDSE = \mmaDef{FTakeDerivatives}[\mmaDef{FMakeDSE}[A[i1]], \{A[i2]\}]//\mmaD
 \end{mmaCell}
 \vspace{-3.0ex}
 \begin{equation*}
-\wideleft{\footnotesize$S_{A^{a}A^{b}}(-p_1,p_1)$}
+\wideleft{\scriptsize$S_{A^{a}A^{b}}(-p_1,p_1)$}
 \end{equation*}
 \vspace{-4.0ex}
 \begin{mmaCell}{Output}
@@ -1048,15 +1101,15 @@ gluonDSE = \mmaDef{FTakeDerivatives}[\mmaDef{FMakeDSE}[A[i1]], \{A[i2]\}]//\mmaD
 \end{mmaCell}
 \vspace{-2.0ex}
 \begin{equation*}
-\wideleft{\footnotesize\medmuskip=0mu$%
-		\begin{aligned}\    &\int_{l_1}\left(-\frac{1}{2}\,S_{A^{a}A^{b}A^{i}}(-l_1-p_1,l_1,p_1)\,G_{A^{c}A^{a}}(-l_1-p_1,l_1+p_1)\,\Gamma_{A^{e}A^{c}A^{j}}(-l_1,l_1+p_1,-p_1)\,G_{A^{b}A^{e}}(-l_1,l_1)\right)
-			\\ &\,+\,\int_{l_1}\frac{1}{2}\,S_{A^{a}A^{b}A^{e}A^{f}}(l_1,-l_1,-p_1,p_1)\,G_{A^{b}A^{a}}(l_1,-l_1)
-			\\ &\,+\,\int_{l_1^{\text{(f)}}}\left(-S_{A^{i}\bar{c}^{a}c^{b}}(p_1,-l_1^{\text{(f)}}-p_1,l_1^{\text{(f)}})\,G_{c^{c}\bar{c}^{a}}(-l_1^{\text{(f)}}-p_1,l_1^{\text{(f)}}+p_1)\,\Gamma_{A^{j}\bar{c}^{e}c^{c}}(-p_1,-l_1^{\text{(f)}},l_1^{\text{(f)}}+p_1)\,G_{c^{b}\bar{c}^{e}}(-l_1^{\text{(f)}},l_1^{\text{(f)}})\right)
+\wideleft{\scriptsize\medmuskip=0mu$%
+		\begin{aligned}\  &\int_{l_1}\left(-\frac{1}{2}\,S_{A^{i}A^{a}A^{b}}(p_1,-l_1,l_1-p_1)\,G_{A^{b}A^{d}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{j}A^{e}A^{d}}(-p_1,l_1,p_1-l_1)\,G_{A^{a}A^{e}}(l_1,-l_1)\right)
+			\\ &\,+\,\int_{l_1}\frac{1}{2}\,S_{A^{e}A^{f}A^{a}A^{b}}(-p_1,p_1,-l_1,l_1)\,G_{A^{b}A^{a}}(-l_1,l_1)
+			\\ &\,+\,\int_{l_1}S_{A^{i}\bar{c}^{a}c^{b}}(p_1,l_1-p_1,-l_1)\,G_{c^{c}\bar{c}^{a}}(l_1-p_1,p_1-l_1)\,\Gamma_{A^{j}\bar{c}^{e}c^{c}}(-p_1,l_1,p_1-l_1)\,G_{c^{b}\bar{c}^{e}}(l_1,-l_1)
 		\end{aligned}
 $}
 \end{equation*}
 \vspace{-1.0ex}
-\noindent\hspace{3.0em}\diagram{diagram_4}\\[1ex]
+\noindent\hspace{2.0em}\diagram{diagram_4}\\[1ex]
 %
 The output of \mathem{\mmaDef{FRoute}} returns an association with keys as \mathem{"0-Loop"}, \mathem{"1-Loop"}, and so on, where all diagrams are grouped that have the same number of loops. Each of these elements is again an association that holds all necessary information about the result.
 The respective keys are:
@@ -1065,14 +1118,14 @@ The respective keys are:
 	\item \mathem{"Expression"}: The expression itself, which is a list of all diagrams.
 	\item \mathem{"ExternalIndices"}: This is a list of all open indices in the expression, with all momentum- and group indices expanded. 
 	This is especially helpful to convert projectors from superindex-notation to real indices, as we will make use of below in \Cref{sec:TRACY}.
-	\item \mathem{"LoopMomenta"}: This is either a list of all loop momenta, or a list of alternative patterns for loop momenta. If a loop is purely fermionic, it gets assigned a momentum name with an additional \texttt{f}. This information is relevant for finite temperature calculations, but can be usually discarded in the vacuum.
+	\item \mathem{"LoopMomenta"}: This is a list with one entry per loop. As the loop momentum can be bosonic in one diagram and fermionic in another, every entry is a pattern with both possible names, e.g.\ \mathem{l1|lf1}. This information is relevant for finite temperature calculations, but can be usually discarded in the vacuum.
 \end{itemize}
 
 In the above example, we also see that the command \mathem{\mmaDef{FPrint}} can be inserted during a chain of operations, since it prints the LaTeX output as a side effect and returns its argument unchanged.
 
 
 
-\begin{tcolorbox}[title=Algorithm details: Routing,
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Routing,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -1081,13 +1134,18 @@ In the above example, we also see that the command \mathem{\mmaDef{FPrint}} can 
 	\mathem{\mmaDef{FRoute}} works by performing the following steps:
 	%
 	\begin{enumerate}
-		\item Every open superindex is replaced by a unique set of explicit indices and momenta.
-		\item All closed indices are replaced by explicit indices. Closed group indices are automatically contracted, but every superindex pair is assigned a unique loop momentum.
-		\item Starting with vertices that have open indices, we iterate over all vertices. Momentum conservation is invoked to replace a loop momentum. The routing is performed such that fermionic momenta are correctly routed through fermionic legs (which is relevant for finite-temperature calculations).
+		\item Every open superindex is replaced by explicit group indices and an external momentum. The last external momentum is fixed by overall momentum conservation.
+		\item All closed indices are replaced by explicit indices. Closed group indices are automatically contracted, but every superindex pair is assigned a unique loop momentum with the statistics of its field.
+		\item At every vertex, we impose momentum conservation to eliminate loop momenta, until only independent ones remain.
+		\item The result is only unique up to $l\to\pm l+\Delta$, where $\Delta$ is a combination of external momenta. We fix this freedom for every loop momentum:
+		\begin{itemize}
+			\item If the loop contains a regulator insertion $\partial_t R$, the loop momentum is routed through it and the statistics of the regulated field are attached to the loop momentum.
+			\item Otherwise, the external momenta are distributed such that as few of them as possible appear in the propagators. The loop momentum statistics are chosen fermionic only for purely fermionic loops.
+		\end{itemize}
 	\end{enumerate}
 	%
 	Diagrams are then grouped by the number of remaining loop momenta, which naturally gives the number of loops within each diagram.
-	
+	The routing choices of Step 4 can be changed using \mathem{\mmaDef{FSetRoutingAlgorithm}}, see \Cref{app:all_func}.
 \end{tcolorbox}
 
 
@@ -1103,13 +1161,15 @@ This is explicitly supported to allow for very general applications, and we expl
 Use the \mathem{\mmaDef{FAdd...}} family of helpers to register new symbols so they participate correctly in ordering, truncation and derivative algorithms:
 %
 \begin{mmaCell}{Input}
-\mmaDef{FAddObject}[MyTag];               (* general object that may carry indices but does not
-                                    react to reordering or contraction, acting as a "bystander",
+\mmaDef{FAddObject}[MyTag];               (* general object that may carry indices but
+                                    does not react to reordering or
+                                    contraction, acting as a "bystander",
                                     like Sym and FMinus *)
-\mmaDef{FAddIndexedObject}[MyIndexed];    (* object that carries field/index lists, must be 
-                                    correctly contracted *)
+\mmaDef{FAddIndexedObject}[MyIndexed];    (* object that carries field/index lists,
+                                    must be correctly contracted *)
 \mmaDef{FAddOrderedObject}[MyOrdered];    (* participates in canonical ordering *)
-\mmaDef{FAddCorrelationFunction}[MyCorr]; (* treated as an n-point correlation function *)
+\mmaDef{FAddCorrelationFunction}[MyCorr]; (* treated as an n-point correlation
+                                    function *)
 \end{mmaCell}
 %
 Each helper registers and protects the symbol and adjusts internal lists so the new object behaves like the built‑in ones (e.g. \mathem{\mmaDef{Propagator}}, \mathem{\mmaDef{GammaN}}, \mathem{\mmaDef{S}}, ...).
@@ -1167,8 +1227,8 @@ diagramStyling = <|"EdgeStyles" -> \{
   A -> \{Orange\},
   c -> \{Black, \mmaDef{Dashed}\}
   \}|>;
-Setup["DiagramStyling"] = diagramStyling;
-FSetGlobalSetup[Setup];
+setup["DiagramStyling"] = diagramStyling;
+\mmaDef{FSetGlobalSetup}[setup];
 \end{mmaCell}
 %
 If we now plot again the flow of the gluon propagator, as calculated above, it looks now like this:
@@ -1177,7 +1237,7 @@ If we now plot again the flow of the gluon propagator, as calculated above, it l
 \mmaDef{FTakeDerivatives}[\mmaDef{wEq},\{A[i1],A[i2]\}]//\mmaDef{FTruncate}//\mmaDef{FPlot};
 \end{mmaCell}
 \vspace{-1ex}
-\noindent\hspace{3.0em}\diagram{diagram_9}\\
+\noindent\hspace{1.0em}\diagram{diagram_9}\\
 %
 Additionally, one can give hints to \FunKit which objects should be interpreted as edges, and which ones as vertices, by using the keys \mathem{"Vertices"} and \mathem{"Edges"}, and override the default vertex shape and size via \mathem{"VertexStyles"} and \mathem{"VertexSizes"}.
 Additionally, external-leg labelling can be turned off with \mathem{"ExternalIndexLabels"->\mmaDef{False}}.
@@ -1189,13 +1249,27 @@ As an example, one could define the following styling options:
                    c -> \{Black, \mmaDef{Dashed}\}\},
   "Vertices" -> \{MyCounterterm,ExternalSource\},
   "Edges" -> \{MyPropagator\},
-  "VertexStyles" -> \{MyCounterterm -> \mmaDef{Graphics}[\{\mmaDef{Red},\mmaDef{Rectangle}[\{-1,-1\},\{1,1\}]\}]\},
+  "VertexStyles" -> \{MyCounterterm ->
+    \mmaDef{Graphics}[\{\mmaDef{Red},\mmaDef{Rectangle}[\{-1,-1\},\{1,1\}]\}]\},
   "VertexSizes" -> \{MyCounterterm -> 0.2\},
   "ExternalIndexLabels" -> \mmaDef{False}
  |>;
 \end{mmaCell}
 %
 This requires of course that objects such as \mathem{MyCounterterm} have been registered with \FunKit before, see \Cref{sec:FEDeriK_teaching}. Entries in \mathem{"VertexStyles"} and \mathem{"VertexSizes"} take precedence over the built-in defaults, so they can also be used to re-skin the canonical heads (\mathem{\mmaDef{GammaN}}, \mathem{\mmaDef{S}}, \mathem{\mmaDef{Field}}, \mathem{\mmaDef{Rdot}}, \mathem{\mmaDef{R}}, \mathem{\mmaDef{Phidot}}).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{C++ backend}
+\label{sec:CoBra}
+
+Although \FunKit has been fully implemented in the Wolfram language, it also ships with a C++ backend, which can perform the steps of taking derivatives, truncating the result, and diagram simplification in a single pass. This can speed up very large derivations significantly, see also \Cref{sec:comparisons}.
+
+By default, the C++ engine is used when possible. \FunKit automatically compiles it on a given machine if CMake $\geq 3.20$ and a C++20 compiler with OpenMP are available.
+If this fails, or if an expression contains objects that the engine does not support, e.g. custom derivative rules (see \Cref{sec:FEDeriK_teaching}), \FunKit uses the Mathematica implementation instead. 
+
+To choose the backend explicitly, one can use \mathem{\mmaDef{FSetBackendCpp}[]} and \mathem{\mmaDef{FSetBackendMathematica}[]}.
+Note that with the C++ backend active, \mathem{\mmaDef{FTakeDerivatives}} returns a placeholder, and the calculation only runs once this is passed to \mathem{\mmaDef{FTruncate}} or \mathem{\mmaDef{FSimplify}}. To obtain the untruncated result directly, one can use \mathem{\mmaDef{FEvaluate}}.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1211,21 +1285,20 @@ After having derived the functional equation, it is necessary to use a set of di
 To see how to create the diagrammatic Feynman rules by hand, consider the ghost propagator flow, given by
 %
 \begin{mmaCell}{Input}
-diagGhostFlow = \mmaDef{FTakeDerivatives}[\mmaDef{wEq}, \{cb[i1], c[i2]\}]//\mmaDef{FTruncate}//\mmaDef{FPlot}//\mmaDef{FRoute}//\mmaDef{FPrint};
+diagGhostFlow = \mmaDef{FTakeDerivatives}[\mmaDef{wEq}, \{cb[i1], c[i2]\}]//\mmaDef{FTruncate}//
+  \mmaDef{FPlot}//\mmaDef{FRoute}//\mmaDef{FPrint};
 \end{mmaCell}
 \vspace{-1.1ex}
 \begin{equation*}
-	\wideleft{\footnotesize$%
-		\begin{aligned}\  &\int_{l_1}\left(-G_{A^{a}A^{b}}(-l_1,l_1)\,\Gamma_{A^{b}\bar{c}^{m}c^{d}}(-l_1,p_1,l_1-p_1)\,G_{c^{d}\bar{c}^{f}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{g}\bar{c}^{f}c^{n}}(l_1,p_1-l_1,-p_1)\,G_{A^{g}A^{j}}(-l_1,l_1)\,\partial_t R_{A^{j}A^{a}}(-l_1,l_1)\right)
-			\\ &\,+\,\int_{l_1}(-G_{c^{a}\bar{c}^{b}}(l_1+p_1,-l_1-p_1)\,\Gamma_{A^{c}\bar{c}^{m}c^{a}}(l_1,p_1,-l_1-p_1)\,G_{A^{c}A^{f}}(-l_1,l_1)\,\Gamma_{A^{f}\bar{c}^{h}c^{n}}(-l_1,l_1+p_1,-p_1)\,G_{c^{i}\bar{c}^{h}}(l_1+p_1,-l_1-p_1)
-			\\
-			&\hspace{1.2cm}\times\,\partial_t R_{\bar{c}^{b}c^{i}}(l_1+p_1,-l_1-p_1))
+	\wideleft{\scriptsize\medmuskip=0mu$%
+		\begin{aligned}\  &\int_{l_1}\left(-G_{A^{a}A^{b}}(l_1,-l_1)\,\Gamma_{A^{a}\bar{c}^{m}c^{d}}(-l_1,p_1,l_1-p_1)\,G_{c^{d}\bar{c}^{f}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{g}\bar{c}^{f}c^{n}}(l_1,p_1-l_1,-p_1)\,G_{A^{g}A^{j}}(-l_1,l_1)\,\partial_t R_{A^{j}A^{b}}(-l_1,l_1)\right)
+			\\ &\,+\,\int_{l_1}\left(-G_{c^{a}\bar{c}^{b}}(l_1,-l_1)\,\Gamma_{A^{c}\bar{c}^{m}c^{a}}(l_1-p_1,p_1,-l_1)\,G_{A^{c}A^{f}}(p_1-l_1,l_1-p_1)\,\Gamma_{A^{f}\bar{c}^{h}c^{n}}(p_1-l_1,l_1,-p_1)\,G_{c^{i}\bar{c}^{h}}(l_1,-l_1)\,\partial_t R_{\bar{c}^{b}c^{i}}(l_1,-l_1)\right)
 		\end{aligned}
 		$}
 \end{equation*}
 \vspace{-0.5ex}
 
-\noindent\hspace{3.0em}\diagram{diagram_5}\\
+\noindent\hspace{2.0em}\diagram{diagram_5}\\
 %
 %
 To proceed, we require the explicit group structure of the ghost and gluon propagators, as well as the ghost-gluon vertex. We have already derived the necessary rules for the ghost vertices in \Cref{sec:Notation}. Assuming Landau gauge, a possible parametrisation of the gluon two-point vertex reads
@@ -1248,13 +1321,14 @@ feynmanRulesYMGhost=\{
   \mmaDef{Propagator}[\{A,A\},\{\{p1_,\{v1_,c1_\}\},\{p2_,\{v2_,c2_\}\}\}]:>
     deltaAdjCol[c1,c2](1/ZA[Sqrt[sp[p2,p2]]]transProj[p2,v1,v2])/sp[p2,p2],
   \mmaDef{Propagator}[\{c,cb\},\{\{p1_,\{c1_\}\},\{p2_,\{c2_\}\}\}]:>
-    -deltaAdjCol[c1,c2] 1/(Zc[Sqrt[sp[p2,p2]]]sp[p2,p2]),
+    deltaAdjCol[c1,c2] 1/(Zc[Sqrt[sp[p2,p2]]]sp[p2,p2]),
   
-  \mmaDef{GammaN}[\{A,cb,c\},\{\{p1_,\{v1_,c1_\}\},\{p2_,\{c2_\}\},\{p3_,\{c3_\}\}\}]:>-I vec[p2,v1]g FCol[c2,c3,c1],
+  \mmaDef{GammaN}[\{A,cb,c\},\{\{p1_,\{v1_,c1_\}\},\{p2_,\{c2_\}\},\{p3_,\{c3_\}\}\}]:>
+    -I vec[p2,v1]g FCol[c2,c3,c1],
   
   \mmaDef{Rdot}[\{A,A\},\{\{p1_,\{v1_,c1_\}\},\{p2_,\{v2_,c2_\}\}\}]:>
     deltaAdjCol[c1,c2]transProj[p2,v1,v2]RAdot[k^2,p^2],
-  \mmaDef{Rdot}[\{cb,c\},\{\{p1_,\{c1_\}\},\{p2_,\{c2_\}\}\}]:>-deltaAdjCol[c1,c2]Rcdot[k^2,p^2]
+  \mmaDef{Rdot}[\{cb,c\},\{\{p1_,\{c1_\}\},\{p2_,\{c2_\}\}\}]:>deltaAdjCol[c1,c2]Rcdot[k^2,p^2]
  \};
 \end{mmaCell}
 %
@@ -1270,16 +1344,12 @@ For the tracing of the flow, we have to project the tensor structures of the dia
  ]/.\mmaDef{feynmanRulesYMGhost}//\mmaDef{FormTrace}
 \end{mmaCell}
 \begin{mmaCell}{Output}
-\{\mmaFrac{
--\mmaSup{g}{2} Nc RAdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])
-}{
-\mmaSup{sp[l1,l1]}{3}(sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]) \mmaSup{ZA[\mmaSqrt{sp[l1, l1]}]}{2} Zc[\mmaSqrt{sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]}]
-},
-\mmaFrac{
--\mmaSup{g}{2} Nc Rcdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1, p1]}{2}-sp[l1,l1]sp[p1,p1])
-}{
-\mmaSup{sp[l1,l1]}\mmaSup{(sp[l1,l1]+2sp[l1,p1]+sp[p1,p1])}{2}ZA[\mmaSqrt{sp[l1,l1]}] \mmaSup{Zc[\mmaSqrt{sp[l1,l1]+2sp[l1,p1]+sp[p1,p1]}]}{2}
-}\}
+\{(\mmaSup{g}{2} Nc RAdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
+  (\mmaSup{sp[l1,l1]}{3}(sp[l1,l1]-2sp[l1,p1]+sp[p1,p1])
+   \mmaSup{ZA[\mmaSqrt{sp[l1,l1]}]}{2} Zc[\mmaSqrt{sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]}]),
+ (\mmaSup{g}{2} Nc Rcdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
+  (\mmaSup{sp[l1,l1]}{2} \mmaSup{(sp[l1,l1]-2sp[l1,p1]+sp[p1,p1])}{2}
+   ZA[\mmaSqrt{sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]}] \mmaSup{Zc[\mmaSqrt{sp[l1,l1]}]}{2})\}
 \end{mmaCell}
 %
 The result is the flow of the scalar part of $\Gamma_{\bar{c}c} = \frac{\delta}{\delta\bar{c}}\frac{\delta}{\delta c} \Gamma$.
@@ -1320,7 +1390,7 @@ Generally, there are three ways to specify vertex bases:
 	\item Giving only a name, e.g. \mathem{{A,A,A}->"AAAClass"}, which uses the full basis specified as \mathem{"AAAClass"}.
 	\item Picking a subset of a larger basis, e.g. in QCD one could use \mathem{{A,qb,q}->{"AqbqDirect",1,4,7}} to pick out the most relevant basis elements 1, 4 and 7 from a standard quark-gluon tensor basis \mathem{"AqbqDirect"} as adapted from \cite{Cyrol:2017ewj, Braun:2025gvq}.
 	\item Picking a subset of a larger basis and/or changing names of fields.
-	As an example, for strange quarks \mathem{sb}, \mathem{s}, one could use \mathem{{A,sb,s}->{"AqbqDirectSF",1,4,7,s->q,sb->qb}} to change the names given to the fields in the pre-defined tensor basis \mathem{"AqbqDirectSF"}.
+	As an example, for strange quarks \mathem{sb}, \mathem{s}, one could use \mathem{{A,sb,s}->{"AqbqDirectSF",1,4,7,q->s,qb->sb}} to change the names given to the fields in the pre-defined tensor basis \mathem{"AqbqDirectSF"}.
 \end{enumerate}
 %
 With the above definition of \mathem{\mmaDef{setup}}, the diagrammatic rules can be automatically derived using
@@ -1379,7 +1449,7 @@ Similarly, the above calculation can be also performed for all other diagrams ap
 
 When using projectors for fields carrying Dirac indices, the superindices in the projector should be appropriately exchanged, so that a field contracts with its partner-field. For an illustration, see also the NJL example in \Cref{app:NJL}, which shows this at the example of fermions.
 
-\begin{tcolorbox}[title=Algorithm details: Tracing,
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Tracing,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -1401,13 +1471,14 @@ When using projectors for fields carrying Dirac indices, the superindices in the
 \FunKit provides a few more tools to simplify certain tracing tasks. As an example, let us consider the DSE of the  ghost-gluon interaction, which we obtain as
 %
 \begin{mmaCell}{Input}
-DSEAcbc = \mmaDef{FTakeDerivatives}[\mmaDef{FMakeDSE}[A[i1]], \{cb[i2],c[i3]\}]//\mmaDef{FTruncate}//\mmaDef{FPlot}//\mmaDef{FRoute};
+DSEAcbc = \mmaDef{FTakeDerivatives}[\mmaDef{FMakeDSE}[A[i1]], \{cb[i2],c[i3]\}]//\mmaDef{FTruncate}//
+  \mmaDef{FPlot}//\mmaDef{FRoute};
 \end{mmaCell}
 \vspace{-1.0ex}
 
-\noindent\hspace{3.0em}\diagram{diagram_8}\\[1ex]
+\noindent\hspace{2.0em}\diagram{diagram_8}\\[1ex]
 %
-In the following, we trace the third diagram of the above.
+In the following, we trace the last diagram of the above, i.e.\ the triangle with the bare ghost-gluon vertex.
 In many situations, the symmetric-point approximation can be a good momentum configuration to obtain a reduced system of correlation functions. Specifically, if angular dependencies can be assumed to be mild, a system of symmetric-point diagrams defines a closed system of diagrams in DSE or fRG applications, see also \cite{Ihssen:2024miv, Eichmann:2014xya, Eichmann:2015nra, Eichmann:2025etg} for more explicit treatments of 3- to 5-point~functions.
 
 The symmetric-point approximation effectively reduces the ($n-1$)-dimensional momentum dependence of each vertex dressing to a single scale. The approximation first consists of evaluating the flow of every diagram at a configuration specified through
@@ -1435,16 +1506,21 @@ where $\hat e(\vartheta_1, \vartheta_2, \varphi)$ is the four-dimensional unit v
 To trace the diagram, we once again use a projector taken from the \TensorBases library. Using the \mathem{\mmaDef{FMakeSPFormRule}} function, we create a \FORM rule that can be passed to \mathem{\mmaDef{FormTrace}} as a post-processing rule:
 %
 \begin{mmaCell}{Input}
-projAcbc = \mmaDef{TBGetProjector}["Acbc",1,\{i1,i2,i3\}/.\mmaDef{DSEAcbc}["1-Loop"]["ExternalIndices"]];
+projAcbc = \mmaDef{TBGetProjector}["Acbc",1,
+  \{i1,i2,i3\}/.\mmaDef{DSEAcbc}["1-Loop"]["ExternalIndices"]];
 formRuleSP = \mmaDef{FMakeSPFormRule}[\{l1\},p,\{p1,p2,p3\}];
-\mmaDef{FormTrace}[\mmaDef{FTerm}[projAcbc]**\mmaDef{DSEAcbc}["1-Loop"]["Expression"][[2]]/.\mmaDef{diagRules},\{\},formRuleSP]//\mmaDef{Simplify}
+\mmaDef{FormTrace}[\mmaDef{FTerm}[projAcbc]**\mmaDef{DSEAcbc}["1-Loop"]["Expression"][[2]]/.\mmaDef{diagRules},
+  \{\},formRuleSP]//\mmaDef{Simplify}
 \end{mmaCell}
 \begin{mmaCell}{Output}
--(Nc (cos[l1,p1]+2 cos[l1,p2]) dressing[GammaN,\{A,cb,c\},1,\{l1-p1-p2,p2,-l1+p1\}]
-  dressing[GammaN,\{A,cb,c\},1,\{-l1+p1+p2,l1,-p1-p2\}] dressing[S,\{A,cb,c\},1,\{p1,l1-p1,-l1\}]
+-(Nc (cos[l1,p1]+2 cos[l1,p2])
+  dressing[GammaN,\{A,cb,c\},1,\{l1-p1-p2,p2,-l1+p1\}]
+  dressing[GammaN,\{A,cb,c\},1,\{-l1+p1+p2,l1,-p1-p2\}]
+  dressing[S,\{A,cb,c\},1,\{p1,l1-p1,-l1\}]
   ((-1+2 cos[l1,p1]cos[l1,p2]+2 cos[l1,p2]^2) Sqrt[sp[l1,l1]]
    +(cos[l1,p1]-cos[l1,p2]) Sqrt[sp[p,p]]) sp[l1,l1] Sqrt[sp[p,p]]) /
- (6 dressing[InverseProp,\{A,A\},1,\{-l1+p1+p2,l1-p1-p2\}] dressing[InverseProp,\{cb,c\},1,\{l1,-l1\}]
+ (6 dressing[InverseProp,\{A,A\},1,\{-l1+p1+p2,l1-p1-p2\}]
+  dressing[InverseProp,\{cb,c\},1,\{l1,-l1\}]
   dressing[InverseProp,\{cb,c\},1,\{l1-p1,-l1+p1\}]
   (sp[l1,l1]-2 (cos[l1,p1]+cos[l1,p2]) Sqrt[sp[l1,l1]] Sqrt[sp[p,p]]+sp[p,p]))
 \end{mmaCell}
@@ -1508,21 +1584,26 @@ parametrizations=\{
 	\mmaDef{dressing}[S,\{A,A,A\},1,\{p1_,p2_,p3_\}]:>gS,
 	\mmaDef{dressing}[S,\{A,A,A,A\},1,\{p1_,p2_,p3_,p4_\}]:>gS^2,
 	\mmaDef{dressing}[S,\{A,cb,c\},1,\{p1_,p2_,p3_\}]:>gS,
-	\mmaDef{dressing}[GammaN,\{A,A,A\},1,\{p1_,p2_,p3_\}]:>ZA3[Sqrt[(sp[p1,p1]+sp[p2,p2]+sp[p3,p3])/3]],
-	\mmaDef{dressing}[GammaN,\{A,cb,c\},1,\{p1_,p2_,p3_\}]:>ZAcbc[Sqrt[(sp[p1,p1]+sp[p2,p2]+sp[p3,p3])/3]],
-	lf1->l1,
+	\mmaDef{dressing}[GammaN,\{A,A,A\},1,\{p1_,p2_,p3_\}]:>
+	  ZA3[Sqrt[(sp[p1,p1]+sp[p2,p2]+sp[p3,p3])/3]],
+	\mmaDef{dressing}[GammaN,\{A,cb,c\},1,\{p1_,p2_,p3_\}]:>
+	  ZAcbc[Sqrt[(sp[p1,p1]+sp[p2,p2]+sp[p3,p3])/3]],
 	sp[l1,l1]:>l1^2, sp[p1,p1]:>p^2, sp[l1,p1]:>cospl1 l1 p,
-	cos[p,l1]->cospl1,
+	cos[p,l1]->cospl1
  \};
-parametrize[expr_]:=\mmaDef{UseLorentzLinearity}[expr//.parametrizations]//.parametrizations//\mmaDef{Simplify};
+parametrize[expr_]:=\mmaDef{Simplify}[
+  \mmaDef{Simplify}[\mmaDef{UseLorentzLinearity}[expr//.parametrizations]//.parametrizations
+  ]/.xi->0
+ ];
 \end{mmaCell}
 %
-In the above, we have parametrised all \mathem{\mmaDef{dressing}} functions and the remaining momentum products. With this in hand, we can immediately obtain Julia code from our previous tracing of the DSE of the gluon propagator:
+In the above, we have parametrised all \mathem{\mmaDef{dressing}} functions and the remaining momentum products. Additionally, we choose Landau gauge by setting $\xi=0$. This is done after a first simplification, as inverse powers of $\xi$ only cancel there. With this in hand, we can immediately obtain Julia code from our previous tracing of the DSE of the gluon propagator:
 %
 \begin{mmaCell}{Input}
 \mmaDef{MakeJuliaFunction}[
   \mmaDef{Total}@\mmaDef{DSEAAResult1L}//\mmaDef{parametrize},
-  "Parameters" -> \{"l1", "cospl1", "p", "Nc", "gS", "ZA", "Zc", "ZA3", "ZAcbc", "ZA4"\},
+  "Parameters" -> \{"l1", "cospl1", "p", "Nc", "gS",
+                   "ZA", "Zc", "ZA3", "ZAcbc", "ZA4"\},
   "Name" -> "DSE_kernel_AA_1Loop"
  ]
 \end{mmaCell}
@@ -1530,23 +1611,22 @@ In the above, we have parametrised all \mathem{\mmaDef{dressing}} functions and 
 \begin{mmaCell}{Output}
 function DSE_kernel_AA_1Loop(l1, cospl1, p, Nc, gS, ZA, Zc, ZA3, ZAcbc, ZA4)
   _interp1 = ZA(sqrt(l1^2))
-  _interp2 = ZA(sqrt(l1^2 + 2*cospl1*l1*p + p^2))
-  _interp3 = ZA3(sqrt(0.6666666666666666)*sqrt(l1^2 + cospl1*l1*p + p^2))
-  _interp4 = ZAcbc(sqrt(0.6666666666666666)*sqrt(l1^2 + cospl1*l1*p + p^2))
+  _interp2 = ZA(sqrt(l1^2 - 2*cospl1*l1*p + p^2))
+  _interp3 = ZA3(sqrt(0.6666666666666666)*sqrt(l1^2 - cospl1*l1*p + p^2))
+  _interp4 = ZAcbc(sqrt(0.6666666666666666)*sqrt(l1^2 - cospl1*l1*p + p^2))
   _interp5 = Zc(sqrt(l1^2))
-  _interp6 = Zc(sqrt(l1^2 + 2*cospl1*l1*p + p^2))
-  _cse1 = cospl1^2
-  _cse2 = -1 + _cse1
-  _cse4 = l1^2
-  _cse3 = 1/_cse4
-  _cse5 = 2*cospl1*l1*p
-  _cse6 = p^2
-  _cse7 = _cse4 + _cse5 + _cse6
-  _cse8 = 1/_interp1
-  return fma(6,(_cse2*_cse3*_cse4^2*_cse8*_interp3*gS*Nc)/(_cse7^2*_interp2),fma(16,(_cse2*_cse3*_cse4*_cse6*_cse8*_interp3*gS*Nc)/(_cse7^2*_interp2),fma(2,(_cse1*_cse2*_cse3*_cse4*_cse6*
-    _cse8*_interp3*gS*Nc)/(_cse7^2*_interp2),fma(6,(_cse2*_cse3*_cse6^2*_cse8*_interp3*gS*Nc)/(_cse7^2*_interp2),fma(-1,(_cse2*_interp4*gS*Nc)/(_cse7*_interp5*_interp6),fma(7,_cse3*_cse8*
-    gS^2*Nc,fma(-1,_cse1*_cse3*_cse8*gS^2*Nc,fma(12,(_cse2*_cse3*_cse8*_interp3*cospl1*gS*l1^3*Nc*p)/(_cse7^2*_interp2),fma(12,(_cse2*_cse3*_cse8*_interp3*cospl1*gS*l1*Nc*p^3)/(_cse7^2*
-    _interp2),0)))))))))/3.
+  _interp6 = Zc(sqrt(l1^2 - 2*cospl1*l1*p + p^2))
+  _den1 = (l1^2 - 2*cospl1*l1*p + p^2)^(-2)
+  _den2 = 1/(l1^2 - 2*cospl1*l1*p + p^2)
+  _cse1 = -1 + cospl1^2
+  return fma(-1,(_cse1*_den2*_interp4*gS*Nc)/(_interp5*_interp6),fma(7,
+    (gS^2*Nc)/(_interp1*l1^2),fma(-1,(cospl1^2*gS^2*Nc)/(_interp1*l1^2),fma(6,
+    (_cse1*_den1*_interp3*gS*l1^2*Nc)/(_interp1*_interp2),fma(-12,
+    (_cse1*_den1*_interp3*cospl1*gS*l1*Nc*p)/(_interp1*_interp2),fma(16,
+    (_cse1*_den1*_interp3*gS*Nc*p^2)/(_interp1*_interp2),fma(2,
+    (_cse1*_den1*_interp3*cospl1^2*gS*Nc*p^2)/(_interp1*_interp2),fma(-12,
+    (_cse1*_den1*_interp3*cospl1*gS*Nc*p^3)/(_interp1*_interp2*l1),fma(6,
+    (_cse1*_den1*_interp3*gS*Nc*p^4)/(_interp1*_interp2*l1^2),0)))))))))/3.
 end
 \end{mmaCell}
 %
@@ -1558,51 +1638,49 @@ Furthermore, we add \cpp{using namespace std;} manually at the start of the func
 \begin{mmaCell}{Input}
 \mmaDef{MakeCppFunction}[
   \mmaDef{Total}@\mmaDef{DSEAAResult1L}//\mmaDef{parametrize},
-    "Parameters" -> \{"l1", "cospl1", "p", "Nc", "gS", "ZA", "Zc", "ZA3", "ZAcbc", "ZA4"\},
+    "Parameters" -> \{"l1", "cospl1", "p", "Nc", "gS",
+                     "ZA", "Zc", "ZA3", "ZAcbc", "ZA4"\},
     "Name" -> "DSE_kernel_AA_1Loop",
     "Body" -> "using namespace std;"
  ]
 \end{mmaCell}
 %
 \begin{mmaCell}{Output}
-auto DSE_kernel_AA_1Loop(const auto &l1, const auto &cospl1, const auto &p, const auto &Nc,
-                         const auto &gS, const auto &ZA, const auto &Zc, const auto &ZA3, 
-                         const auto &ZAcbc, const auto &ZA4)
+auto DSE_kernel_AA_1Loop(const auto& l1, const auto& cospl1, const auto& p,
+      const auto& Nc, const auto& gS, const auto& ZA, const auto& Zc, const
+      auto& ZA3, const auto& ZAcbc, const auto& ZA4)
 \{
   using namespace std;
-  const auto \_interp1 = ZA(sqrt(powr<2>(l1)));
-  const auto \_interp2 = ZA(sqrt(powr<2>(l1) + 2. * cospl1 * l1 * p + powr<2>(p)));
-  const auto \_interp3 = ZA3(0.816496580927726 * sqrt(powr<2>(l1) + cospl1*l1*p + powr<2>(p)));
-  const auto \_interp4 = ZAcbc(0.816496580927726 * sqrt(powr<2>(l1) + cospl1*l1*p + powr<2>(p)));
-  const auto \_interp5 = Zc(sqrt(powr<2>(l1)));
-  const auto \_interp6 = Zc(sqrt(powr<2>(l1) + 2. * cospl1 * l1 * p + powr<2>(p)));
-  const auto \_cse1 = powr<2>(cospl1);
-  const auto \_cse2 = -1. + \_cse1;
-  const auto \_cse4 = powr<2>(l1);
-  const auto \_cse3 = powr<-1>(\_cse4);
-  const auto \_cse5 = 2. * cospl1 * l1 * p;
-  const auto \_cse6 = powr<2>(p);
-  const auto \_cse7 = \_cse4 + \_cse5 + \_cse6;
-  const auto \_cse8 = powr<-1>(\_interp1); // clang-format off
-
-  return 0.3333333333333333 * fma(6.,
-      \_cse2 * \_cse3 * powr<2>(\_cse4) * powr<-2>(_cse7) * _cse8 * powr<-1>(_interp2) * _interp3 *
-        gS * Nc, fma(16.,
-          _cse2 * _cse3 * _cse4 * _cse6 * powr<-2>(_cse7) * _cse8 * powr<-1>(_interp2) *
-          _interp3 * gS * Nc, fma(2.,
-            _cse1 * _cse2 * _cse3 * _cse4 * _cse6 * powr<-2>(_cse7) * _cse8 *
-              powr<-1>(_interp2) * _interp3 * gS * Nc, fma(6.,
-                _cse2 * _cse3 * powr<2>(_cse6) * powr<-2>(_cse7) * _cse8 * powr<-1>(_interp2) *
-                _interp3 * gS * Nc, fma(-1.,
-                  _cse2 *powr<-1>(_cse7) * _interp4 * powr<-1>(_interp5) *
-                  powr<-1>(_interp6) * gS * Nc, fma(7., _cse3 * _cse8 * powr<2>(gS) * Nc,
-                    fma(-1., _cse1 * _cse3 * _cse8 * powr<2>(gS) * Nc, fma(12.,
-                      _cse2 * _cse3 * powr<-2>(_cse7) * _cse8 * powr<-1>(_interp2) *
-                        _interp3 * cospl1 * gS * powr<3>(l1) * Nc * p, fma(12.,
-                          _cse2 * _cse3 * powr<-2>(_cse7) * _cse8 *
-                          powr<-1>(_interp2) * _interp3 * cospl1 * gS * l1 * Nc *
-                          powr<3>(p), 0.)))))))));
-  // clang-format on
+  const auto _interp1 = ZA(sqrt(powr<2>(l1)));
+  const auto _interp2 = ZA(sqrt(powr<2>(l1) - 2. * cospl1 * l1 * p +
+      powr<2>(p)));
+  const auto _interp3 = ZA3(0.816496580927726 * sqrt(powr<2>(l1) -
+      cospl1*l1*p + powr<2>(p)));
+  const auto _interp4 = ZAcbc(0.816496580927726 * sqrt(powr<2>(l1) -
+      cospl1*l1*p + powr<2>(p)));
+  const auto _interp5 = Zc(sqrt(powr<2>(l1)));
+  const auto _interp6 = Zc(sqrt(powr<2>(l1) - 2. * cospl1 * l1 * p +
+      powr<2>(p)));
+  const auto _den1 = powr<-2>(powr<2>(l1) - 2. * cospl1 * l1 * p +
+      powr<2>(p));
+  const auto _den2 = powr<-1>(powr<2>(l1) - 2. * cospl1 * l1 * p +
+      powr<2>(p));
+  const auto _cse1 = -1. + powr<2>(cospl1);
+  return 0.3333333333333333 * fma(-1., _cse1 * _den2 * _interp4 *
+      powr<-1>(_interp5) * powr<-1>(_interp6) * gS * Nc, fma(7.,
+      powr<-1>(_interp1) * powr<2>(gS) * powr<-2>(l1) * Nc, fma(-1.,
+      powr<-1>(_interp1) * powr<2>(cospl1) * powr<2>(gS) * powr<-2>(l1) *
+      Nc, fma(6., _cse1 * _den1 * powr<-1>(_interp1) * powr<-1>(_interp2) *
+      _interp3 * gS * powr<2>(l1) * Nc, fma(-12., _cse1 * _den1 *
+      powr<-1>(_interp1) * powr<-1>(_interp2) * _interp3 * cospl1 * gS * l1
+      * Nc * p, fma(16., _cse1 * _den1 * powr<-1>(_interp1) *
+      powr<-1>(_interp2) * _interp3 * gS * Nc * powr<2>(p), fma(2., _cse1 *
+      _den1 * powr<-1>(_interp1) * powr<-1>(_interp2) * _interp3 *
+      powr<2>(cospl1) * gS * Nc * powr<2>(p), fma(-12., _cse1 * _den1 *
+      powr<-1>(_interp1) * powr<-1>(_interp2) * _interp3 * cospl1 * gS *
+      powr<-1>(l1) * Nc * powr<3>(p), fma(6., _cse1 * _den1 *
+      powr<-1>(_interp1) * powr<-1>(_interp2) * _interp3 * gS * powr<-2>(l1)
+      * Nc * powr<4>(p), 0.)))))))));
 \}
 \end{mmaCell}
 %
@@ -1614,7 +1692,7 @@ The code generation of \FunKit targets C++, Julia and Fortran, as these language
 In particular, the generated code is designed for tight integration with high-performance solvers and GPU kernels, where languages such as Python would introduce prohibitive overhead.
 Should the need arise, the modular design of \FunKit makes the addition of further backends straightforward.
 
-\begin{tcolorbox}[title=Algorithm details: Code generation,
+\begin{tcolorbox}[enhanced jigsaw, breakable, title=Algorithm details: Code generation,
 	title filled=false,
 	colback=pastelgreen!5!white,
 	colframe=pastelgreen!73!black,
@@ -1661,18 +1739,18 @@ The simulation can be then run by
 ./YangMills
 \end{lstlisting}
 %
-All results are exported to a HDF5 file \texttt{output.hdf5}, which contains the calculated correlation functions on the corresponding momentum grids.
+All results are exported to a HDF5 file \texttt{output.h5}, which contains the calculated correlation functions on the corresponding momentum grids.
 
 For the derivation, we project the full vertices of all classical tensor structures in Landau gauge onto the symmetric point, as explained in \Cref{sec:TRACY}. 
 The initial condition has been adjusted such that the STIs are fulfilled in the ultraviolet, and the scaling solution is obtained in the infrared. \DiFfRG then integrates the flow equations over six orders of magnitude.
 The details of the truncation and a more in-depth explanation of its features can be found in \cite{Cyrol:2016tym}. With this computation we essentially reproduce \cite{Cyrol:2016tym}.
 
-We show the numerical results of this calculation in \Cref{fig:YM}. There, the gluon propagator is shown in comparison to the lattice data from \cite{Sternbeck:2006cg}, and we also show the ghost dressing which exhibits scaling down to $10^{-3}\,\textrm{GeV}$. 
+We show the numerical results of this calculation in \Cref{fig:YM}. There, the gluon propagator is shown in comparison to the lattice data from \cite{Sternbeck:2006cg}, and we also show the ghost dressing which exhibits scaling down to $10^{-3}\,\textrm{GeV}$. We have scaled the gluon peak to the lattice height, and fixed the momentum scale by matching to the lattice data. 
 Finally, we show the avatars of the strong coupling, which agree down to about $2\,\textrm{GeV}$, where they start to differ substantially in the infrared.
 
 \begin{figure*}[t]
 	\centering
-	\hspace{-0.9cm}\includegraphics[width=1.05\linewidth]{YM}
+	\includegraphics[width=\linewidth]{YM}
 	
 	\caption{Results of the Yang--Mills example in \texttt{examples/Yang-Mills/}.
 		Left: Inverse gluon dressing $1/Z_A(p)$ compared to lattice data from \cite{Sternbeck:2006cg}.
@@ -1687,7 +1765,7 @@ Finally, we show the avatars of the strong coupling, which agree down to about $
 \section{Comparisons and Benchmarks}
 \label{sec:comparisons}
 
-In the following, we compare \FunKit (v1.0.0) with the two most widely used packages for deriving functional equations, \DoFun (v3.0)~\cite{Huber:2019dkb,Huber:2011qr} and \QMeS (v1.2)~\cite{Pawlowski:2021tkk}.                                         
+In the following, we compare \FunKit (v1.2.0) with the two most widely used packages for deriving functional equations, \DoFun (v3.0)~\cite{Huber:2019dkb,Huber:2011qr} and \QMeS (v1.2)~\cite{Pawlowski:2021tkk}.                                         
 
 \Cref{tab:comparison} gives a feature-by-feature overview. All three packages support the derivation of DSEs and fRG flow equations for theories with any kind of field content. 
 Beyond this common ground, \FunKit additionally supports arbitrary user-defined master equations, multi-index functional derivatives, source fields and multi-loop momentum routing.
@@ -1704,42 +1782,45 @@ In \Cref{fig:benchmarks}, we show timing benchmarks for the derivation and trunc
 a four-fermion (NJL-type) model, a scalar $O(N)$ model, a Yukawa theory, and a Yang--Mills theory. In each case, the total wall time for taking the functional derivatives and truncating the resulting expression is measured. These benchmarks were performed on a 16-core AMD Ryzen 9 7945HX machine. Parallelisation was handled internally by each library.
 The benchmark scripts can be found in the \FunKit repository in the \texttt{benchmarks/} folder, together with a visualisation Python script.
 
-For small expressions, such as the scalar two-point function, all three packages perform well below a tenth of a second; however, \FunKit even proves to be an order of magnitude faster.
-As the number of fields and the size of the truncation grow, however, \FunKit consistently outperforms \QMeS, while showing parity with \DoFun.
-With even larger expressions, \FunKit is also able to outperform \DoFun: this is particularly pronounced for expressions involving many diagrams, such as the six-fermion flow equation in the four-fermion model, or the six-scalar flow in the scalar theory, where \FunKit can be faster by up to an order of magnitude.
+For \FunKit, we show the Mathematica implementation and the C++ backend (\Cref{sec:CoBra}) separately; the one-time compilation of the backend is not included. The identification of identical diagrams was switched off in all three packages, and momentum routing is not part of the measured time.
 
-It is important to note that even though \QMeS is slower than \DoFun or \FunKit, its most important advantage is its relative simplicity. This is achieved through straightforwardly implementing the superindex notation used also by \FunKit without any further optimisations that could introduce errors, with the aim of reliable handling of (fermionic) signs.
+For all two- and three-point functions, \DoFun is the fastest, for flow equations as well as for DSEs, but for all frameworks these derivations take less than a second.
+Typically, \QMeS is slower than \FunKit by up to a factor of 6, except for the scalar and gluon two-point DSEs. The C++ backend does not pay off for the smallest expressions, as every call of the external engine takes a few hundredths of a second.
+For larger expressions, the C++ backend of \FunKit is the fastest; only for the scalar four-point flow, \DoFun is equally fast. Across the four-point derivations, \FunKit's C++ backend is up to 20x faster than \DoFun or \QMeS.
+The difference is largest for the six-point flows, where \FunKit is 50x faster than \DoFun and \QMeS for scalar flows, and 100x faster than \DoFun and 1000x faster than \QMeS for the NJL six-fermion flows.
+
+It is important to note that even though \QMeS is in most cases slower than \DoFun or \FunKit, its most important advantage is its relative simplicity, which has been achieved through straightforwardly implementing the superindex notation used also by \FunKit without any further optimisations that could introduce errors, with the aim of reliable handling of (fermionic) signs.
 
 \begin{table*}[t]
 	\centering
 	\renewcommand{\arraystretch}{1.25}
 	\renewcommand*\footnoterule{}
 	\begin{minipage}{1\linewidth}
-		\small
-		\hspace{-0.5cm}
+		\footnotesize
+		\setlength{\tabcolsep}{1.6pt}
 		\begin{tabular}[t]{l c c c |}
 			\toprule
 			\textbf{Feature} & \FunKit & \DoFun & \QMeS \\
 			\midrule
 			\multicolumn{3}{l}{\textit{Master equations}} &\\
-			\quad Dyson--Schwinger equations             & \cmark  & \cmark  & \cmark \\
-			\quad Flow equations (fRG)                  & \cmark  & \cmark  & \cmark \\
-			\quad (Modified) Slavnov--Taylor id.         & \cmark  & \xmark  & \cmark \\
-			\quad Composite operator equations          & (\cmark)\footnote{Although \FunKit does not provide these natively, they can be easily implemented by hand by constructing the objects with \texttt{FDOp}, see the provided example in \Cref{tab:examples}.}  & \cmark  & \xmark \\
-			\quad Arbitrary master equations            & \cmark  & \xmark  & \xmark \\
-			\quad Multi-index func.\ derivatives        & \cmark  & \xmark  & \xmark \\
+			\,\,Dyson--Schwinger equations             & \cmark  & \cmark  & \cmark \\
+			\,\,Flow equations (fRG)                  & \cmark  & \cmark  & \cmark \\
+			\,\,(Modified) Slavnov--Taylor id.         & \cmark  & \xmark  & \cmark \\
+			\,\,Composite operator equations          & (\cmark)\footnote{Although \FunKit does not provide these natively, they can be easily implemented by hand by constructing the objects with \texttt{FDOp}, see the provided example in \Cref{tab:examples}.}  & \cmark  & \xmark \\
+			\,\,Arbitrary master equations            & \cmark  & \xmark  & \xmark \\
+			\,\,Multi-index func.\ derivatives        & \cmark  & \xmark  & \xmark \\
 			\hline
 			\multicolumn{3}{l}{\textit{Field content}} &\\
-			\quad Commuting (bosonic) fields            & \cmark  & \cmark  & \cmark \\
-			\quad Grassmann (fermionic) fields          & \cmark  & \cmark  & \cmark \\
-			\quad Complex fields                        & \cmark  & \cmark  & \cmark \\
-			\quad Background / source fields            & \cmark  & \xmark  & (\cmark)\footnote{\QMeS supports only BRST sources.} \\
+			\,\,Commuting (bosonic) fields            & \cmark  & \cmark  & \cmark \\
+			\,\,Grassmann (fermionic) fields          & \cmark  & \cmark  & \cmark \\
+			\,\,Complex fields                        & \cmark  & \cmark  & \cmark \\
+			\,\,Background / source fields            & \cmark  & \xmark  & (\cmark)\footnote{\QMeS supports only BRST sources.} \\
 			\hline
 			\multicolumn{3}{l}{\textit{Truncation \& simplification}} & \\
-			\quad Vertex truncation                     & \cmark  & \cmark  & \cmark \\
-			\quad Loop-order filtering                  & \cmark  & \cmark  & \xmark \\
-			\quad Broken-symmetry phase                 & \cmark  & \cmark  & \xmark \\
-			\quad Diagram topology identification       & \cmark  & (\cmark)\footnote{\DoFun can identify diagrams up to two-loop.}  & (\cmark)\footnote{\QMeS can identify diagrams up to one-loop.} \\
+			\,\,Vertex truncation                     & \cmark  & \cmark  & \cmark \\
+			\,\,Loop-order filtering                  & \cmark  & \cmark  & \xmark \\
+			\,\,Broken-symmetry phase                 & \cmark  & \cmark  & \xmark \\
+			\,\,Diagram topology identification       & \cmark  & (\cmark)\footnote{\DoFun can identify diagrams up to two-loop.}  & (\cmark)\footnote{\QMeS can identify diagrams up to one-loop.} \\
 %			\bottomrule
 		\end{tabular}%
 		\begin{tabular}[t]{l c c c}
@@ -1747,29 +1828,29 @@ It is important to note that even though \QMeS is slower than \DoFun or \FunKit,
 			\textbf{Feature} & \FunKit & \DoFun & \QMeS \\
 			\midrule
 			\multicolumn{4}{l}{\textit{Momentum routing \& diagrammatic rules}} \\
-			\quad One-loop momentum routing             & \cmark  & \cmark  & \cmark \\
-			\quad Multi-loop momentum routing           & \cmark  & (\cmark)\footnote{\DoFun can route diagrams up to two-loop.}  & \xmark \\
-			\quad Feynman rule generation               & \cmark  & \cmark  & \xmark \\
-			\quad Tensor basis specification            & \cmark  & \xmark  & \xmark \\
+			\,\,One-loop momentum routing             & \cmark  & \cmark  & \cmark \\
+			\,\,Multi-loop momentum routing           & \cmark  & (\cmark)\footnote{\DoFun can route diagrams up to two-loop.}  & \xmark \\
+			\,\,Feynman rule generation               & \cmark  & \cmark  & \xmark \\
+			\,\,Tensor basis specification            & \cmark  & \xmark  & \xmark \\
 			\midrule
 			\multicolumn{4}{l}{\textit{Index \& trace contraction}} \\
-			\quad Tracing of group structures           & \cmark  & \xmark  & \xmark \\
+			\,\,Tracing of group structures           & \cmark  & \xmark  & \xmark \\
 			\midrule
 			\multicolumn{4}{l}{\textit{Output \& visualisation}} \\
-			\quad Diagram plots                         & \cmark  & \cmark  & \xmark \\
-			\quad \LaTeX{} equation output              & \cmark  & \xmark  & \xmark \\
+			\,\,Diagram plots                         & \cmark  & \cmark  & \xmark \\
+			\,\,\LaTeX{} equation output              & \cmark  & \xmark  & \xmark \\
 			\midrule
 			\multicolumn{4}{l}{\textit{Code generation}} \\
-			\quad C\texttt{++} / Julia / Fortran                 & \cmark  & \xmark  & \xmark \\
+			\,\,C\texttt{++} / Julia / Fortran                 & \cmark  & \xmark  & \xmark \\
 			\midrule
 			\multicolumn{4}{l}{\textit{Interoperability}} \\
-			\quad \texttt{FeynCalc} compatibility                & \xmark  & (\cmark)\footnote{\DoFun provides a utility function to safely load the \texttt{FeynCalc} package.} & \xmark \\
-			\quad Cross-package format conversion       & \cmark  & \xmark  & \xmark \\
+			\,\,\texttt{FeynCalc} compatibility                & \xmark  & (\cmark)\footnote{\DoFun provides a utility function to safely load the \texttt{FeynCalc} package.} & \xmark \\
+			\,\,Cross-package format conversion       & \cmark  & \xmark  & \xmark \\
 %			\bottomrule
 		\end{tabular}
 	\end{minipage}
 	
-	\caption{Feature comparison of \FunKit (v1.0.0), \DoFun (v3.0)~\cite{Huber:2019dkb,Huber:2011qr} and \QMeS (v1.2)~\cite{Pawlowski:2021tkk}. A \cmark{} indicates full support, (\cmark) partial or indirect support, and \xmark{} no support.
+	\caption{Feature comparison of \FunKit (v1.2.0), \DoFun (v3.0)~\cite{Huber:2019dkb,Huber:2011qr} and \QMeS (v1.2)~\cite{Pawlowski:2021tkk}. A \cmark{} indicates full support, (\cmark) partial or indirect support, and \xmark{} no support.
 		Note that \FunKit has, a priori, a broader scope than the other packages, so features not present for \DoFun or \QMeS do not necessarily represent deficiencies.}
 	\label{tab:comparison}
 \end{table*}         
@@ -1780,16 +1861,14 @@ It is important to note that even though \QMeS is slower than \DoFun or \FunKit,
 \begin{figure*}
 	\centering
 	%
-	\begin{minipage}{0.92\textwidth}
-		\includegraphics[width=1.05\textwidth]{benchmark_plot.pdf}
-	\end{minipage}
+	\includegraphics[width=0.96\textwidth]{benchmark_plot.pdf}
 	%
-	\caption{Performance comparison between \FunKit (v1.0.0), 
+	\caption{Performance comparison between \FunKit (v1.2.0), 
 		\DoFun (v3.0)~\cite{Huber:2019dkb,Huber:2011qr} and \QMeS (v1.2)~\cite{Pawlowski:2021tkk}.
 		In all cases, we measured the total time to take the derivatives and truncate the expression.
-		Especially for very large expressions with several thousand diagrams, e.g. the six-point and four-point flows, \FunKit excels.
+		\DoFun is the fastest for two- and three-point functions, the C++ backend of \FunKit for larger expressions.
 		All benchmarks were performed on a 16-core AMD Ryzen 9 7945HX machine.
-		Two warmup-cycles were used before five benchmark runs, which led to the error bars as shown in the plots. }
+		Two warmup-cycles were used before five benchmark runs, which led to the error bars as shown in the plots. The six-scalar flow with \DoFun and both six-point flows with \QMeS were run only once and have no error bars. }
 	\label{fig:benchmarks}
 \end{figure*}
 
@@ -1824,10 +1903,16 @@ As \FunKit is embedded in the tools of the fQCD collaboration, it has also becom
 
 
 %%%%%%%%%%%%%%%%%%%%
-\section*{Acknowledgments}
+\section*{Acknowledgements}
 We thank Maurice Brezavsek, Andreas Gei\ss{}el, Friederike Ihssen, Keiwan Jamaly, Konrad Kockler, Ugo Mire, Jan~M. Pawlowski and Jonas Wessely for discussions, finding bugs, proofreading this work, and collaboration on related topics. This work is done within the fQCD collaboration \cite{fQCD} and we thank its members for discussions and collaborations on related projects.
+
+\paragraph{Funding information}
 FRS acknowledges funding by the GSI Helmholtzzentrum f\"ur Schwerionenforschung and by HGS-HIRe for FAIR. 
-FRS is supported by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) through the Emmy Noether Programme Project No. 54526179.
+FRS is supported by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) through the Emmy Noether Programme Project No. 545261797.
+
+\paragraph{Use of generative AI}
+The codebase has been fully designed and originally written solely by the author.
+Generative AI (Claude Code, with Opus 5.5) has been used at later stages to optimise performance-critical parts of the code both in the Mathematica and C++ backend, to fix smaller bugs, and to write a part of the interface between Mathematica and the C++ backend. All AI-written code has been carefully reviewed and corrected by the author.
 
 \vspace{1cm}
 
@@ -1843,6 +1928,7 @@ FRS is supported by the Deutsche Forschungsgemeinschaft (DFG, German Research Fo
 
 \renewcommand{\thefigure}{\Alph{section}.\arabic{figure}}
 \setcounter{figure}{0}
+\numberwithin{equation}{section}
 
 \begingroup
 \allowdisplaybreaks
@@ -1924,12 +2010,12 @@ In the above, $(-1)^{bf}$ comes from commuting the derivative past the first ind
 Furthermore, one can take also derivatives with respect to functions with multiple superindices, which is used e.g. in the derivation of nPI equations. The derivative for such objects reads
 %
 \begin{align}
-	\frac{\delta}{\delta R_{a_1a_2\ldots}} R_{b_1b_2\ldots} =
-	\textrm{Sym}_{a_1a_2\ldots}\left(
-	\gamma^{a_1b_1}\gamma^{a_2b_2}\ldots
-	+ \gamma^{a_1b_2}\gamma^{a_2b_1}\ldots
-	+ \textrm{all commutations}
-	\right)\,,
+	\frac{\delta R_{b_1\ldots b_n}}{\delta R_{a_1\ldots a_n}} =
+	\textrm{Sym}_{a_1\ldots a_n} \sum_{\pi\in S_n} \varepsilon_\pi
+	\prod_{i=1}^n \gamma^{a_{\pi(i)}}_{\phantom{a_{\pi(i)}}b_i}\,,
+	\qquad
+	\varepsilon_\pi = \prod_{\substack{i<j\\ \pi(i)>\pi(j)}} (-1)^{a_{\pi(i)}a_{\pi(j)}}
+	\,,
 	\label{eq:symDeriv}
 \end{align}
 %
@@ -1942,19 +2028,19 @@ where $\textrm{Sym}_{a_1a_2\ldots}$ is the symmetry factor from arbitrary permut
 When building a DSE, \FunKit assumes the following form of a classical action:
 %
 \begin{align}
-	S[\phi] = \sum_{\{i_1\ldots i_n\} \in \text{Trunc}(S)} S_{i_n\ldots i_1} \phi^{i_1}\cdots\phi^{i_n}\,,
+	S[\phi] = \sum_{\{i_1\ldots i_n\} \in \text{Trunc}(S)} \textrm{Sym}_{i_1\ldots i_n}\, S_{i_n\ldots i_1} \phi^{i_1}\cdots\phi^{i_n}\,,
 \end{align}
 %
-where $\text{Trunc}(S)$ represents the set of all (ordered) correlation functions included in the truncation list for $S$, and $\phi$ represents the classical superfield.
+where $\text{Trunc}(S)$ represents the set of all (ordered) correlation functions included in the truncation list for $S$, $\phi$ represents the classical superfield, and $\textrm{Sym}_{i_1\ldots i_n}$ is the symmetry factor introduced above.
 As an example, this results in a classical action for the Yang--Mills theory that reads
 %
 \begin{align}
-	S_\textrm{YM} &= S_{A^{i_2}A^{i_1}}A^{i_1}A^{i_2} + S_{c^{i_2}\bar{c}^{i_1}}\bar{c}^{i_1}c^{i_2}
+	S_\textrm{YM} &= \frac{1}{2}S_{A^{i_2}A^{i_1}}A^{i_1}A^{i_2} + S_{c^{i_2}\bar{c}^{i_1}}\bar{c}^{i_1}c^{i_2}
 	\notag\\[0.5ex]
-	&\qquad + S_{A^{i_3}A^{i_2}A^{i_1}}A^{i_1}A^{i_2}A^{i_3} + S_{A^{i_4}A^{i_3}A^{i_2}A^{i_1}}A^{i_1}A^{i_2}A^{i_3}A^{i_4} + S_{A^{i_3}c^{i_2}\bar{c}^{i_1}}\bar{c}^{i_1}c^{i_2}A^{i_3}\,.
+	&\qquad + \frac{1}{3!}S_{A^{i_3}A^{i_2}A^{i_1}}A^{i_1}A^{i_2}A^{i_3} + \frac{1}{4!}S_{A^{i_4}A^{i_3}A^{i_2}A^{i_1}}A^{i_1}A^{i_2}A^{i_3}A^{i_4} + S_{A^{i_3}c^{i_2}\bar{c}^{i_1}}\bar{c}^{i_1}c^{i_2}A^{i_3}\,.
 \end{align}
 %
-This is identical with how \QMeS defines its classical action. Furthermore, it is consistent with simply following our convention that
+This is identical with how \QMeS defines its classical action, including the symmetry factors. Furthermore, it is consistent with simply following our convention that
 %
 \begin{align}
 	S_{i_1\ldots i_n} = \frac{\delta}{\delta\phi^{i_1}}\cdots\frac{\delta}{\delta\phi^{i_n}}S[\phi]\,.
@@ -1968,7 +2054,7 @@ This is identical with how \QMeS defines its classical action. Furthermore, it i
 	F_{a_1a_2}^\textrm{FunKit} &= F_{a_1a_2}^\textrm{DoFun}\,,
 \end{align}
 %
-where $n_G$ is the number of distinct Grassmann fields within $\{\Phi^{a_1},\ldots,\Phi^{a_n}\}$ and $F$ is a correlation function, e.g. $F=\Gamma,S,\ldots$.
+where $n_G$ is the number of Grassmann legs within $\{\Phi^{a_1},\ldots,\Phi^{a_n}\}$ and $F$ is a correlation function, e.g. $F=\Gamma,S,\ldots$.
 \FunKit's \mathem{\mmaDef{FunKitForm}} and \mathem{\mmaDef{DoFunForm}} apply this correction automatically; users porting \DoFun{} code by hand must track it explicitly.
 
 Finally, in any given vertex we always consider all momenta to be incoming, which also fixes our Fourier convention:
@@ -2012,7 +2098,8 @@ To obtain flow equations for this theory, as a first step we use the \TensorBase
  "Indices" -> \{\{p1,d1\}, \{p2,d2\}, \{p3,d3\}, \{p4,d4\}\},
  "Tensors" -> \{\{deltaDirac[d1,d2] deltaDirac[d3,d4],
                 gamma[mu,d1,d2] gamma[mu,d3,d4],
-                I gamma[mu,d1,d1int] gamma5[d1int,d2] I gamma[mu,d3,d3int] gamma5[d3int,d4],
+                I gamma[mu,d1,d1int] gamma5[d1int,d2]
+                  I gamma[mu,d3,d3int] gamma5[d3int,d4],
                 gamma5[d1,d2] gamma5[d3,d4],
                 sigma[mu,nu,d1,d2] sigma[nu,mu,d3,d4]\}\}];
 \end{mmaCell}
@@ -2065,11 +2152,17 @@ Note that we do not set the above defined setup as the global setup, and thus ex
 Now, we can already create the diagrammatic rules for our setup:
 %
 \begin{mmaCell}{Input}
-\mmaDef{Propagator}[\{psi,psibar\},\{\{p1,\{d1\}\},\{p2,\{d2\}\}\}]/.\mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}]
+\mmaDef{Propagator}[\{psi,psibar\},\{\{p1,\{d1\}\},\{p2,\{d2\}\}\}]/.
+  \mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}]
 \end{mmaCell}
 \begin{mmaCell}{Output}
--\mmaFrac{deltaDirac[d1,d2] dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]}{\mmaSup{dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]}{2}-\mmaSup{dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}]}{2} sp[p1,p1]}
--\mmaFrac{dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}] gamma[mu$308,d1,d2] vec[p1,mu$308]}{-\mmaSup{dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]}{2}+\mmaSup{dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}]}{2} sp[p1,p1]}
+-(deltaDirac[d1,d2] dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]) /
+  (\mmaSup{dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]}{2}
+   -\mmaSup{dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}]}{2} sp[p1,p1])
+-(dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}]
+   gamma[mu$308,d1,d2] vec[p1,mu$308]) /
+  (-\mmaSup{dressing[InverseProp,\{psibar,psi\},1,\{p1,p2\}]}{2}
+   +\mmaSup{dressing[InverseProp,\{psibar,psi\},2,\{p1,p2\}]}{2} sp[p1,p1])
 \end{mmaCell}
 %
 We see again that the result of \mathem{\mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}]} is a replacement table that inserts all tensors in the specified basis for a given object, here the propagator. Each tensor is multiplied with a momentum-dependent \mathem{\mmaDef{dressing}}, as seen above.
@@ -2094,20 +2187,24 @@ Flow2FTrunc = \mmaDef{FTruncate}[\mmaDef{setup4F}, Flow2F];
 \end{mmaCell}
 \vspace{-1ex}
 
-\noindent\hspace{3.0em}\diagram{diagram_6}\\
+\noindent\hspace{2.0em}\diagram{diagram_6}\\
 %
 After routing and tracing, we obtain the flow equation as
 %
 \begin{mmaCell}{Input}
 Flow2FRouted = \mmaDef{FRoute}[\mmaDef{setup4F}, \mmaDef{Flow2FTrunc}];
-traceExpr2F = Flow2FRouted["1-Loop"]["Expression"]/.\mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}];
-proj2F = \mmaDef{TBGetProjector}["psibarpsi", 1, \{i2,i1\}/.Flow2FRouted["1-Loop"]["ExternalIndices"]];
+traceExpr2F = Flow2FRouted["1-Loop"]["Expression"]/.
+  \mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}];
+proj2F = \mmaDef{TBGetProjector}["psibarpsi", 1,
+  \{i2,i1\}/.Flow2FRouted["1-Loop"]["ExternalIndices"]];
 Flow2FTraced = \mmaDef{FTerm}[proj2F, traceExpr2F ]//\mmaDef{FormTrace};
 Flow2FTraced/.\mmaDef{parametrization4F}//\mmaDef{Simplify}
 \end{mmaCell}
 %
 \begin{mmaCell}{Output}
-\{\mmaFrac{4 GInv[1,-lf1] GInv[2,-lf1] (3 lambda[1]-4 (lambda[2]+lambda[3])) Rdot[-lf1] sp[lf1,lf1]}{\mmaSup{(\mmaSup{GInv[1,-lf1]}{2}-\mmaSup{GInv[2,-lf1]}{2} sp[lf1,lf1])}{2}}\}
+\{(4 GInv[1,-lf1] GInv[2,-lf1] (3 lambda[1]-4 (lambda[2]+lambda[3]))
+   Rdot[-lf1] sp[lf1,lf1]) /
+  \mmaSup{(\mmaSup{GInv[1,-lf1]}{2}-\mmaSup{GInv[2,-lf1]}{2} sp[lf1,lf1])}{2}\}
 \end{mmaCell}
 %
 Note here that we had to swap the fermion and anti-fermion in the projector in order to correctly route the Dirac tensor indices. One should be mindful of the additional minus arising from the swapping of fields.
@@ -2115,55 +2212,66 @@ Note here that we had to swap the fermion and anti-fermion in the projector in o
 In the same way, we can derive the flow of the first tensor structure of the four-fermion basis:
 %
 \begin{mmaCell}{Input}
-Flow4F = \mmaDef{FTakeDerivatives}[\mmaDef{setup4F},\mmaDef{WetterichEquation},\{psibar[i1],psi[i2],psibar[i3],psi[i4]\}];
+Flow4F = \mmaDef{FTakeDerivatives}[\mmaDef{setup4F},\mmaDef{WetterichEquation},
+  \{psibar[i1],psi[i2],psibar[i3],psi[i4]\}];
 Flow4FTrunc = \mmaDef{FTruncate}[\mmaDef{setup4F},Flow4F];
 \mmaDef{FPlot}[\mmaDef{setup4F},Flow4FTrunc]
 \end{mmaCell}
 
-\noindent\hspace{3.0em}\diagram{diagram_7}
+\noindent\hspace{2.0em}\diagram{diagram_7}
 
 \begin{mmaCell}{Input}
 Flow4FRouted = \mmaDef{FRoute}[\mmaDef{setup4F},\mmaDef{Flow4FTrunc}];
-traceExpr4F = Flow4FRouted["1-Loop"]["Expression"]/.\mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}];
-proj4F = \mmaDef{TBGetProjector}["4FBasis",1,\{i2,i1,i4,i3\}/.Flow4FRouted["1-Loop"]["ExternalIndices"]];
+traceExpr4F = Flow4FRouted["1-Loop"]["Expression"]/.
+  \mmaDef{FMakeDiagrammaticRules}[\mmaDef{setup4F}];
+proj4F = \mmaDef{TBGetProjector}["4FBasis",1,
+  \{i2,i1,i4,i3\}/.Flow4FRouted["1-Loop"]["ExternalIndices"]];
 Flow4FTraced = FTerm[proj4F,traceExpr4F]//\mmaDef{FormTrace};
 Flow4FTraced/.\mmaDef{parametrization4F}//\mmaDef{Simplify}
 \end{mmaCell}
 %
 \begin{mmaCell}{Output}
-\{(-2 Rdot[lf1] (4 GInv[1,lf1] GInv[1,lf1-p2-p3] GInv[2,lf1] (5 lambda[1]^2-12 lambda[1]
-    (lambda[2]+lambda[3])+8 (3 lambda[2]^2-2 lambda[2] lambda[3]+3 lambda[3]^2))
-    sp[lf1,lf1]+GInv[2,lf1-p2-p3] (7 lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-4
-    lambda[1] (3 lambda[2]+7 lambda[3])) (GInv[1,lf1]^2+GInv[2,lf1]^2 sp[lf1,lf1])
-    (sp[lf1,lf1]-sp[lf1,p2]-sp[lf1,p3])))/((GInv[1,lf1]^2-GInv[2,lf1]^2 sp[lf1,lf1])^2
-    (-GInv[1,lf1-p2-p3]^2+GInv[2,lf1-p2-p3]^2 (sp[lf1,lf1]-2 sp[lf1,p2]-2
-    sp[lf1,p3]+sp[p2,p2]+2 sp[p2,p3]+sp[p3,p3]))),(-2 Rdot[-lf1] (4 GInv[1,-lf1]
-    GInv[1,-lf1+p2+p3] GInv[2,-lf1] (5 lambda[1]^2-12 lambda[1] (lambda[2]+lambda[3])+8 (3
-    lambda[2]^2-2 lambda[2] lambda[3]+3 lambda[3]^2)) sp[lf1,lf1]+GInv[2,-lf1+p2+p3] (7
-    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-4 lambda[1] (3 lambda[2]+7 lambda[3]))
-    (GInv[1,-lf1]^2+GInv[2,-lf1]^2 sp[lf1,lf1])
-    (sp[lf1,lf1]-sp[lf1,p2]-sp[lf1,p3])))/((GInv[1,-lf1]^2-GInv[2,-lf1]^2 sp[lf1,lf1])^2
-    (-GInv[1,-lf1+p2+p3]^2+GInv[2,-lf1+p2+p3]^2 (sp[lf1,lf1]-2 sp[lf1,p2]-2
-    sp[lf1,p3]+sp[p2,p2]+2 sp[p2,p3]+sp[p3,p3]))),(-8 Rdot[lf1] (GInv[1,lf1]
-    GInv[1,-lf1+p1+p3] GInv[2,lf1] (lambda[1]^2+16 (lambda[2]-lambda[3])^2) sp[lf1,lf1]-4
-    GInv[2,-lf1+p1+p3] lambda[1] (lambda[2]-lambda[3]) (GInv[1,lf1]^2+GInv[2,lf1]^2
-    sp[lf1,lf1]) (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p3])))/((GInv[1,lf1]^2-GInv[2,lf1]^2
-    sp[lf1,lf1])^2 (-GInv[1,-lf1+p1+p3]^2+GInv[2,-lf1+p1+p3]^2 (sp[lf1,lf1]-2 sp[lf1,p1]-2
-    sp[lf1,p3]+sp[p1,p1]+2 sp[p1,p3]+sp[p3,p3]))),(-2 Rdot[lf1] (-2 GInv[1,lf1]
-    GInv[1,lf1-p1-p2] GInv[2,lf1] (11 lambda[1]^2-32 lambda[1] (lambda[2]+lambda[3])+8 (7
-    lambda[2]^2-2 lambda[2] lambda[3]+7 lambda[3]^2)) sp[lf1,lf1]-GInv[2,lf1-p1-p2] (9
-    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-16 lambda[1] (lambda[2]+2 lambda[3]))
+\{(-2 Rdot[lf1] (4 GInv[1,lf1] GInv[1,lf1-p2-p3] GInv[2,lf1] (5
+    lambda[1]^2-12 lambda[1] (lambda[2]+lambda[3])+8 (3 lambda[2]^2-2
+    lambda[2] lambda[3]+3 lambda[3]^2)) sp[lf1,lf1]+GInv[2,lf1-p2-p3] (7
+    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-4 lambda[1] (3
+    lambda[2]+7 lambda[3])) (GInv[1,lf1]^2+GInv[2,lf1]^2 sp[lf1,lf1])
+    (sp[lf1,lf1]-sp[lf1,p2]-sp[lf1,p3])))/((GInv[1,lf1]^2-GInv[2,lf1]^2
+    sp[lf1,lf1])^2 (-GInv[1,lf1-p2-p3]^2+GInv[2,lf1-p2-p3]^2 (sp[lf1,lf1]-2
+    sp[lf1,p2]-2 sp[lf1,p3]+sp[p2,p2]+2 sp[p2,p3]+sp[p3,p3]))),(-2
+    Rdot[-lf1] (4 GInv[1,-lf1] GInv[1,-lf1+p2+p3] GInv[2,-lf1] (5
+    lambda[1]^2-12 lambda[1] (lambda[2]+lambda[3])+8 (3 lambda[2]^2-2
+    lambda[2] lambda[3]+3 lambda[3]^2)) sp[lf1,lf1]+GInv[2,-lf1+p2+p3] (7
+    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-4 lambda[1] (3
+    lambda[2]+7 lambda[3])) (GInv[1,-lf1]^2+GInv[2,-lf1]^2 sp[lf1,lf1])
+    (sp[lf1,lf1]-sp[lf1,p2]-sp[lf1,p3])))/((GInv[1,-lf1]^2-GInv[2,-lf1]^2
+    sp[lf1,lf1])^2 (-GInv[1,-lf1+p2+p3]^2+GInv[2,-lf1+p2+p3]^2
+    (sp[lf1,lf1]-2 sp[lf1,p2]-2 sp[lf1,p3]+sp[p2,p2]+2
+    sp[p2,p3]+sp[p3,p3]))),(-8 Rdot[lf1] (GInv[1,lf1] GInv[1,-lf1+p1+p3]
+    GInv[2,lf1] (lambda[1]^2+16 (lambda[2]-lambda[3])^2) sp[lf1,lf1]-4
+    GInv[2,-lf1+p1+p3] lambda[1] (lambda[2]-lambda[3])
     (GInv[1,lf1]^2+GInv[2,lf1]^2 sp[lf1,lf1])
-    (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p2])))/((GInv[1,lf1]^2-GInv[2,lf1]^2 sp[lf1,lf1])^2
-    (-GInv[1,lf1-p1-p2]^2+GInv[2,lf1-p1-p2]^2 (sp[lf1,lf1]-2 sp[lf1,p1]-2
-    sp[lf1,p2]+sp[p1,p1]+2 sp[p1,p2]+sp[p2,p2]))),(-2 Rdot[-lf1] (-2 GInv[1,-lf1]
-    GInv[1,-lf1+p1+p2] GInv[2,-lf1] (11 lambda[1]^2-32 lambda[1] (lambda[2]+lambda[3])+8 (7
-    lambda[2]^2-2 lambda[2] lambda[3]+7 lambda[3]^2)) sp[lf1,lf1]-GInv[2,-lf1+p1+p2] (9
-    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-16 lambda[1] (lambda[2]+2 lambda[3]))
-    (GInv[1,-lf1]^2+GInv[2,-lf1]^2 sp[lf1,lf1])
-    (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p2])))/((GInv[1,-lf1]^2-GInv[2,-lf1]^2 sp[lf1,lf1])^2
-    (-GInv[1,-lf1+p1+p2]^2+GInv[2,-lf1+p1+p2]^2 (sp[lf1,lf1]-2 sp[lf1,p1]-2
-    sp[lf1,p2]+sp[p1,p1]+2 sp[p1,p2]+sp[p2,p2])))\}
+    (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p3])))/((GInv[1,lf1]^2-GInv[2,lf1]^2
+    sp[lf1,lf1])^2 (-GInv[1,-lf1+p1+p3]^2+GInv[2,-lf1+p1+p3]^2
+    (sp[lf1,lf1]-2 sp[lf1,p1]-2 sp[lf1,p3]+sp[p1,p1]+2
+    sp[p1,p3]+sp[p3,p3]))),(-2 Rdot[lf1] (-2 GInv[1,lf1] GInv[1,lf1-p1-p2]
+    GInv[2,lf1] (11 lambda[1]^2-32 lambda[1] (lambda[2]+lambda[3])+8 (7
+    lambda[2]^2-2 lambda[2] lambda[3]+7 lambda[3]^2))
+    sp[lf1,lf1]-GInv[2,lf1-p1-p2] (9 lambda[1]^2+32 lambda[3]
+    (lambda[2]+lambda[3])-16 lambda[1] (lambda[2]+2 lambda[3]))
+    (GInv[1,lf1]^2+GInv[2,lf1]^2 sp[lf1,lf1])
+    (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p2])))/((GInv[1,lf1]^2-GInv[2,lf1]^2
+    sp[lf1,lf1])^2 (-GInv[1,lf1-p1-p2]^2+GInv[2,lf1-p1-p2]^2 (sp[lf1,lf1]-2
+    sp[lf1,p1]-2 sp[lf1,p2]+sp[p1,p1]+2 sp[p1,p2]+sp[p2,p2]))),(-2
+    Rdot[-lf1] (-2 GInv[1,-lf1] GInv[1,-lf1+p1+p2] GInv[2,-lf1] (11
+    lambda[1]^2-32 lambda[1] (lambda[2]+lambda[3])+8 (7 lambda[2]^2-2
+    lambda[2] lambda[3]+7 lambda[3]^2)) sp[lf1,lf1]-GInv[2,-lf1+p1+p2] (9
+    lambda[1]^2+32 lambda[3] (lambda[2]+lambda[3])-16 lambda[1] (lambda[2]+2
+    lambda[3])) (GInv[1,-lf1]^2+GInv[2,-lf1]^2 sp[lf1,lf1])
+    (sp[lf1,lf1]-sp[lf1,p1]-sp[lf1,p2])))/((GInv[1,-lf1]^2-GInv[2,-lf1]^2
+    sp[lf1,lf1])^2 (-GInv[1,-lf1+p1+p2]^2+GInv[2,-lf1+p1+p2]^2
+    (sp[lf1,lf1]-2 sp[lf1,p1]-2 sp[lf1,p2]+sp[p1,p1]+2
+    sp[p1,p2]+sp[p2,p2])))\}
 \end{mmaCell}
 %
 Just like in the two-point example above, we had to swap fermion and anti-fermion indices for a consistent chain of Dirac indices.
@@ -2176,14 +2284,16 @@ Just like in the two-point example above, we had to swap fermion and anti-fermio
 \FunKit replaces integer powers of expressions in C++ with the function \cpp{powr<n>(expr)}. This allows for a more efficient implementation of (low) integer powers than the standard \cpp{std::pow(expr,n)}. For convenience, a possible implementation of \cpp{powr} may read
 %
 \begin{lstlisting}[language=c++,style=myStyle]
-template <int n, typename NumberType> requires requires(NumberType x) {
+template <int n, typename NumberType>
+  requires requires(NumberType x) {
   x * x;
   static_cast<NumberType>(1) / x;
 }
 constexpr NumberType powr(const NumberType x)
 {
   if constexpr (n == 0) return static_cast<NumberType>(1);
-  else if constexpr (n < 0) return static_cast<NumberType>(1)/powr<-n,NumberType>(x);
+  else if constexpr (n < 0)
+    return static_cast<NumberType>(1)/powr<-n,NumberType>(x);
   else if constexpr (n == 1) return x;
   else if constexpr (n % 2 == 0) return powr<n/2>(x) * powr<n/2>(x);
   else return powr<n/2>(x) * powr<n/2>(x) * x;
@@ -2211,6 +2321,8 @@ One can turn off usage of \cpp{powr} by setting
 		
 		\node [block, right of=AnSEL, yshift=-8ex, xshift=12ex] (FEDeriK) {\FEDeriK (syntax)};
 		
+		\node [block, above of=FEDeriK, yshift=-4ex, xshift=2ex] (CoBra) {\CoBra (C++ backend)};
+		
 		\node [block, right of=FEDeriK, node distance=5cm, xshift=0ex] (TRACY) {\TRACY (tracing)};
 		\node [block, above of=TRACY] (TensorBases) {\TensorBases};
 		\node [block, below of=TRACY, xshift=-15ex, yshift=5ex] (DiRK) {\DiRK \\(diagrammatic rules)};
@@ -2223,6 +2335,7 @@ One can turn off usage of \cpp{powr} by setting
 		\draw [->] (FEDeriK) -- (AnSEL);
 		\draw [->] (FEDeriK) -- (DiRK);
 		\draw [->] (FEDeriK) -- (TRACY);
+		\draw [->] (FEDeriK) -- (CoBra);
 		\draw [->] (FEDeriK) -- (DiANE);
 		\draw [->] (AnSEL) -- (DiANE);
 		\draw [->] (FEDeriK) -- (COEN);
@@ -2247,10 +2360,11 @@ When \FunKit is imported for the first time, all modules are automatically loade
 	\item \TRACY gives a convenient interface to \FormTracer \cite{Cyrol:2016zqb} to trace out tensor structures in diagrams derived with \FunKit. \FormTracer is an external package which is automatically installed by \FunKit.
 	\item \DiANE: The \textbf{Di}agram \textbf{A}rts and \textbf{N}otation of \textbf{E}quations module, which provides tools to visualise diagrams and export \LaTeX{} code.
 	\item \COEN: The \textbf{CO}de \textbf{EN}gine module, which provides tools to generate computer code in C++, Julia or Fortran from traced diagrams for further processing in a numerical framework.
+	\item \CoBra: The \textbf{Co}mpiled \textbf{B}ackend for \textbf{r}apid derivation \textbf{a}lgebra, which provides the interface to the C++ backend.
 \end{itemize}
 %
 The modules are located in the repository folder \texttt{FunKit/modules/}.
-Each module is split into files containing one or a few functions each in an appropriate subfolder, e.g. \texttt{FunKit/modules/FEDeriK/Notation.m} which contains all rules pertaining to \mathem{\mmaDef{FTerm}} and \mathem{\mmaDef{FEx}}.
+Each module is split into files containing one or a few functions each in an appropriate subfolder, e.g. \texttt{FunKit/\allowbreak modules/\allowbreak FEDeriK/\allowbreak Notation.m} which contains all rules pertaining to \mathem{\mmaDef{FTerm}} and \mathem{\mmaDef{FEx}}.
 
 % Flowchart of the structure
 
@@ -2294,426 +2408,294 @@ All of the listed functions that take a \mathem{setup} as the first argument can
 Besides the explanations in this document, \FunKit gives detailed documentation on each function in its usage string, i.e., an expression like \mathem{\mmaDef{FTakeDerivatives}::\mmaCmt{usage}} will give explanations on how to use the function.
 
 
-\begin{tcolorbox}[title=Master Equations,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{4.6cm} p{10.7cm}}
-		\mathem{\mmaDef{FMakeClassicalAction}[setup]} & 
-		\small Constructs the classical action from the setup's truncation table for the object \mathem{\mmaDef{S}}.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeDSE}[setup, field]} & 
-		\small Constructs the Dyson--Schwinger equation $\Gamma_{b} = \left\langle \frac{\delta S[\phi]}{\delta \phi^b} \right\rangle_{\phi^a = \Phi^a + G^{ab}\frac{\delta}{\delta\Phi^b}}$.
-		\\[3ex]
-		\mathem{\mmaDef{WetterichEquation}} & 
-		\small The Wetterich equation for the functional Renormalisation Group, ${\partial_t \Gamma = (1/2) G^{ab} (\partial_t R)_{ab}}$.
-		\\[3ex]
-		\mathem{\mmaDef{GeneralizedFlowEquation}} & 
-		\small The generalised fRG flow equation with flowing field reparametrisation $\dot\Phi$, ${\partial_t \Gamma = -\dot\Phi^a\Gamma_a + \frac{1}{2}G^{ac}(\gamma_c^{\phantom{c}b}\partial_t + 2\frac{\delta\dot{\Phi}^b}{\delta\Phi^c}){R}_{ab}}$.
-		\\[3ex]
-		\mathem{\mmaDef{FEmptySetup}} & 
-		\small Not a master equation, but an empty setup with no fields or truncation tables defined. Useful for deriving fully abstract equations.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Master Equations}
+	\refentry \mathem{\mmaDef{FMakeClassicalAction}[setup]} \refdesc
+	Constructs the classical action from the setup's truncation table for the object \mathem{\mmaDef{S}}.
+	\refentry \mathem{\mmaDef{FMakeDSE}[setup, field]} \refdesc
+	Constructs the Dyson--Schwinger equation $\Gamma_{b} = \left\langle \frac{\delta S[\phi]}{\delta \phi^b} \right\rangle_{\phi^a = \Phi^a + G^{ab}\frac{\delta}{\delta\Phi^b}}$.
+	\refentry \mathem{\mmaDef{WetterichEquation}} \refdesc
+	The Wetterich equation for the functional Renormalisation Group, ${\partial_t \Gamma = (1/2) G^{ab} (\partial_t R)_{ab}}$.
+	\refentry \mathem{\mmaDef{GeneralizedFlowEquation}} \refdesc
+	The generalised fRG flow equation with flowing field reparametrisation $\dot\Phi$, ${\partial_t \Gamma = -\dot\Phi^a\Gamma_a + \frac{1}{2}G^{ac}(\gamma_c^{\phantom{c}b}\partial_t + 2\frac{\delta\dot{\Phi}^b}{\delta\Phi^c}){R}_{ab}}$.
+	\refentry \mathem{\mmaDef{FEmptySetup}} \refdesc
+	Not a master equation, but an empty setup with no fields or truncation tables defined. Useful for deriving fully abstract equations.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Diagrams and \LaTeX,
-title filled=false,
-colback=pastelblue!5!white,
-colframe=pastelblue,
-fonttitle=\bfseries]
-\begin{tabular}{p{4.2cm} p{11.0cm}}
-	\mathem{\mmaDef{FPrint}[setup, expr]} & 
-	\small Prints functional expressions in formatted mathematical notation using \LaTeX{} rendering with the \texttt{MaTeX} package. Returns the original expression after printing for easy chaining.
-	\\[3ex]
-	\mathem{\mmaDef{FTex}[setup, expr]} & 
-	\small Outputs a string of \LaTeX{} code for the given expression.
-	\\[3ex]
-	\mathem{\mmaDef{FPlot}[setup, expr]} & 
-	\small Prints Feynman Diagrams of the given functional expression.
-	\\[3ex]
-	\mathem{\mmaDef{FAddTexStyles}[rules...]} & 
-	\small Adds custom \LaTeX{} styling rules for specific mathematical objects or fields. Style rules should be given as replacement rules, e.g., \mathem{field -> "\\mathbf{field}"}.
-	\\[3ex]
-	\mathem{\mmaDef{FSetTexStyles}[rules...]} & 
-	\small Same as \mathem{\mmaDef{FAddTexStyles}}, but resets the list of known style rules.
-\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Diagrams and \LaTeX}
+	\refentry \mathem{\mmaDef{FPrint}[setup, expr]} \refdesc
+	Prints functional expressions in formatted mathematical notation using \LaTeX{} rendering with the \texttt{MaTeX} package. Returns the original expression after printing for easy chaining.
+	\refentry \mathem{\mmaDef{FTex}[setup, expr]} \refdesc
+	Outputs a string of \LaTeX{} code for the given expression.
+	\refentry \mathem{\mmaDef{FPlot}[setup, expr]} \refdesc
+	Prints Feynman Diagrams of the given functional expression.
+	\refentry \mathem{\mmaDef{FAddTexStyles}[rules...]} \refdesc
+	Adds custom \LaTeX{} styling rules for specific mathematical objects or fields. Style rules should be given as replacement rules, e.g., \mathem{field -> "\\mathbf{field}"}.
+	\refentry \mathem{\mmaDef{FSetTexStyles}[rules...]} \refdesc
+	Same as \mathem{\mmaDef{FAddTexStyles}}, but resets the list of known style rules.
+\end{refbox}
 
 
 
 
 
-\begin{tcolorbox}[title=Notation,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{3cm} p{12.2cm}}
-		\mathem{\mmaDef{FEx}} & 
-		\small Represents a sum of \mathem{\mmaDef{FTerm}} objects and is the main container for functional equations in \FunKit. Supports non-commutative multiplication \mathem{**} and handles some simplifications.
-		\\[3ex]
-		\mathem{\mmaDef{FTerm}} &
-		\small A single term in a functional equation, i.e., a product of factors. Factors can be numbers, objects, fields, derivative operators, or appropriate combinations thereof. Putting two Grassmann fields into the same factor will lead to errors being thrown.
-		\\[3ex]
-		\mathem{\mmaDef{Propagator}} &
-		\small Two-index object representing the propagator $G^{ab}$.
-		\\[3ex]
-		\mathem{\mmaDef{GammaN}} &
-		\small Indexed object representing the n-point 1PI correlation function $\Gamma_{ab\ldots}$.
-		\\[3ex]
-		\mathem{\mmaDef{S}} &
-		\small Indexed object representing the classical n-point vertex $S_{ab\ldots}$.
-		\\[3ex]
-		\mathem{\mmaDef{R}} &
-		\small Two-index object representing the regulator $R_{ab}$.
-		\\[3ex]
-		\mathem{\mmaDef{Rdot}} &
-		\small Two-index object representing the regulator derivative $\partial_tR_{ab}$.
-		\\[3ex]
-		\mathem{\mmaDef{Phidot}} &
-		\small Indexed object representing (derivatives of) the field reparametrisation $\dot\Phi^{a}$
-		\\[3ex]
-		$\gamma$ &
-		\small Two-index object representing the field metric $\gamma^{ab}$.
-		\\[3ex]
-		\mathem{\mmaDef{Field}} &
-		\small Any field can either be written as \mathem{A[i]}, or as \mathem{\mmaDef{Field}[{A},{i}]}.
-		\\[3ex]
-		\mathem{\mmaDef{FMinus}} &
-		\small Two-index object representing the sign function $(-1)^{ab}$.
-		\\[3ex]
-		\mathem{\mmaDef{SymmetryFactor}} &
-		\small Indexed object representing the symmetry factor $\textrm{Sym}_{ab\ldots}$.
-		\\[3ex]
-		\mathem{\mmaDef{AnyField}} &
-		\small A tag representing a yet unspecified field.
-		\\[3ex]
-		\mathem{\mmaDef{FDOp}} &
-		\small A derivative operator, taking a single field or correlation function, e.g., \mathem{\mmaDef{FDOp}[A[i1]]} or  \mathem{\mmaDef{FDOp}[\mmaDef{R}[{\mmaDef{AnyField},\mmaDef{AnyField}},{i1,i2}]]}
-		\\[3ex]
-		\mathem{\mmaDef{dressing}} &
-		\small Represents the diagrammatic dressing of objects with specific field content. The full form is
-		\mathem{\mmaDef{dressing}[object,{f1,f2,...},index,{p1,p2,...}]}, where \mathem{{f1,f2,...}} specifies the fields, \mathem{index} the basis element the dressing pertains to, and \mathem{{p1,p2,...}} are the momenta of the fields.
-		\\[3ex]
-		\mathem{\mmaDef{InverseProp}} &
-		\small Special object, with notation as for indexed objects, that represents the full inverse propagator $(G^{-1})^{ab} = \Gamma^{ab} + \textrm{other}$, where additional terms may arise due to a modification of the Legendre transformation, as usually done in an fRG context. 
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Notation}
+	\refentry \mathem{\mmaDef{FEx}} \refdesc
+	Represents a sum of \mathem{\mmaDef{FTerm}} objects and is the main container for functional equations in \FunKit. Supports non-commutative multiplication \mathem{**} and handles some simplifications.
+	\refentry \mathem{\mmaDef{FTerm}} \refdesc
+	A single term in a functional equation, i.e., a product of factors. Factors can be numbers, objects, fields, derivative operators, or appropriate combinations thereof. Putting two Grassmann fields into the same factor will lead to errors being thrown.
+	\refentry \mathem{\mmaDef{Propagator}} \refdesc
+	Two-index object representing the propagator $G^{ab}$.
+	\refentry \mathem{\mmaDef{GammaN}} \refdesc
+	Indexed object representing the n-point 1PI correlation function $\Gamma_{ab\ldots}$.
+	\refentry \mathem{\mmaDef{S}} \refdesc
+	Indexed object representing the classical n-point vertex $S_{ab\ldots}$.
+	\refentry \mathem{\mmaDef{R}} \refdesc
+	Two-index object representing the regulator $R_{ab}$.
+	\refentry \mathem{\mmaDef{Rdot}} \refdesc
+	Two-index object representing the regulator derivative $\partial_tR_{ab}$.
+	\refentry \mathem{\mmaDef{Phidot}} \refdesc
+	Indexed object representing (derivatives of) the field reparametrisation $\dot\Phi^{a}$
+	\refentry $\gamma$ \refdesc
+	Two-index object representing the field metric $\gamma^{ab}$.
+	\refentry \mathem{\mmaDef{Field}} \refdesc
+	Any field can either be written as \mathem{A[i]}, or as \mathem{\mmaDef{Field}[{A},{i}]}.
+	\refentry \mathem{\mmaDef{FMinus}} \refdesc
+	Two-index object representing the sign function $(-1)^{ab}$.
+	\refentry \mathem{\mmaDef{SymmetryFactor}} \refdesc
+	Indexed object representing the symmetry factor $\textrm{Sym}_{ab\ldots}$.
+	\refentry \mathem{\mmaDef{AnyField}} \refdesc
+	A tag representing a yet unspecified field.
+	\refentry \mathem{\mmaDef{FDOp}} \refdesc
+	A derivative operator, taking a single field or correlation function, e.g., \mathem{\mmaDef{FDOp}[A[i1]]} or  \mathem{\mmaDef{FDOp}[\mmaDef{R}[{\mmaDef{AnyField},\mmaDef{AnyField}},{i1,i2}]]}
+	\refentry \mathem{\mmaDef{dressing}} \refdesc
+	Represents the diagrammatic dressing of objects with specific field content. The full form is
+	\mathem{\mmaDef{dressing}[object,{f1,f2,...},index,{p1,p2,...}]}, where \mathem{{f1,f2,...}} specifies the fields, \mathem{index} the basis element the dressing pertains to, and \mathem{{p1,p2,...}} are the momenta of the fields.
+	\refentry \mathem{\mmaDef{InverseProp}} \refdesc
+	Special object, with notation as for indexed objects, that represents the full inverse propagator $(G^{-1})^{ab} = \Gamma^{ab} + \textrm{other}$, where additional terms may arise due to a modification of the Legendre transformation, as usually done in an fRG context.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Compatibility,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{4cm} p{11.2cm}}
-		\mathem{\mmaDef{QMeSForm}[setup,expr]} & 
-		\small Converts expressions containing indexed objects (like \mathem{\mmaDef{Propagator}}, \mathem{\mmaDef{GammaN}}) to \QMeS-style notation. Uses the canonical ordering \mathem{"b>af>f"} for field arrangement.
-		\\[3ex]
-		\mathem{\mmaDef{DoFunForm}[setup,expr]} & 
-		\small Converts expressions containing indexed objects (like \mathem{\mmaDef{Propagator}}, \mathem{\mmaDef{GammaN}}) to \DoFun-style notation.
-		\\[3ex]
-		\mathem{\mmaDef{FunKitForm}[setup,expr]} & 
-		\small Transforms expressions from \QMeS-style or \DoFun-style notation to \FunKit-style notation.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Compatibility}
+	\refentry \mathem{\mmaDef{QMeSForm}[setup,expr]} \refdesc
+	Converts expressions containing indexed objects (like \mathem{\mmaDef{Propagator}}, \mathem{\mmaDef{GammaN}}) to \QMeS-style notation. Fields are arranged in the canonical ordering \mathem{"c>ag>g"}, i.e., commuting, then anti-Grassmann, then Grassmann fields.
+	\refentry \mathem{\mmaDef{DoFunForm}[setup,expr]} \refdesc
+	Converts expressions containing indexed objects (like \mathem{\mmaDef{Propagator}}, \mathem{\mmaDef{GammaN}}) to \DoFun-style notation.
+	\refentry \mathem{\mmaDef{FunKitForm}[setup,expr]} \refdesc
+	Transforms expressions from \QMeS-style or \DoFun-style notation to \FunKit-style notation.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Derivatives and truncations,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{5.7cm} p{9.5cm}}
-		\mathem{\mmaDef{FTakeDerivatives}[setup,expr,dList]} &
-		\small Takes multiple functional derivatives of \mathem{expr} with respect to the fields in \mathem{dList}, starting from the right to the left.
-		Returns the result with all derivative operators resolved.\newline
-		\mathem{dList} must be a list of fields like \mathem{{A[i1],A[i2]}}.
-		\\[3ex]
-		\mathem{\mmaDef{FResolveDerivatives}[setup,expr]} &
-		\small Iteratively resolves all functional derivative operators \mathem{\mmaDef{FDOp}} in the expression.
-		\\[3ex]
-		\mathem{\mmaDef{FResolveFDOp}[setup,expr]} &
-		\small Resolves the right-most \mathem{\mmaDef{FDOp}} in every \mathem{\mmaDef{FTerm}}.
-		\\[3ex]
-		\mathem{\mmaDef{FTruncate}[setup,expr]} &
-		\small Truncates \mathem{expr} according to the truncation table in \mathem{setup}. Replaces undetermined \mathem{\mmaDef{AnyField}} with explicit fields and removes terms not included in the truncation.
-		Open indices are ignored and the expression must not contain unresolved \mathem{\mmaDef{FDOp}}.
-		\\[3ex]
-		\mathem{\mmaDef{FTruncateOpenIndices}[setup,expr]} &
-		\small Truncates open indices in \mathem{expr} according to the truncation tables specified in the \mathem{setup}.
-		Explicitly, a sum is taken over all possible fields for every single open-index \mathem{\mmaDef{AnyField}} in the expression.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeSymmetryList}[setup,fields]} &
-		\small Returns a list of symmetries between the provided fields with indices. \mathem{fields} must be given as a list of indexed fields, e.g., \mathem{{f1[i1],...}}.\newline
-		Any \mathem{\mmaDef{FEx}} can be annotated as \mathem{\mmaDef{FEx}[..., "Symmetries"->symmetryList]}.
-		\\[3ex]
-		\mathem{\mmaDef{FSimplify}[setup,expr]} &
-		\small Simplifies \mathem{expr} by identifying and combining terms. Optionally, one can either pass a symmetry list directly \mathem{"Symmetries"->symmetryList}, or include it in the given \mathem{\mmaDef{FEx}} - both will be taken into account.
-		 Disconnected diagrams are simplified component-wise; reorderings of disconnected components are recognised as equivalent and merged with the correct sign from permuting the sub-graphs.
-		\\[3ex]
-		\mathem{\mmaDef{FOrderFields}[setup,expr]} &
-		\small Orders all fields within \mathem{expr} according to the canonical ordering currently set for FunKit.
-		Normally, FunKit takes care of field ordering automatically, but this function allows manual reordering when needed.
-		\\[3ex]
-		\mathem{\mmaDef{FExpand}[setup,expr,order]} &
-		\small Expands powers of FTerm and FEx expressions up to the specified order. This is useful for expanding expressions like $(FTerm[...])^n$ into explicit sums of terms. Automatically fixes indices to ensure uniqueness after expansion.
-		\\[3ex]
-		\mathem{\mmaDef{DExpand}[setup,expr,order]} &
-		\small Expands expressions containing \mathem{\mmaDef{FDOp}} up to the specified order. Similar to \mathem{\mmaDef{FExpand}}, but specifically handles expansions involving functional derivatives.
-		\\[3ex]
-		\mathem{\mmaDef{FDisconnectedQ}[setup,expr]} &
-		\small Checks whether a given \mathem{\mmaDef{FTerm}} represents a connected or disconnected diagram. Returns \mathem{\mmaDef{True}} if it is disconnected.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Derivatives and truncations}
+	\refentry \mathem{\mmaDef{FTakeDerivatives}[setup,expr,dList]} \refdesc
+	Takes multiple functional derivatives of \mathem{expr} with respect to the fields in \mathem{dList}, starting from the right to the left.
+	Returns the result with all derivative operators resolved.\newline
+	\mathem{dList} must be a list of fields like \mathem{{A[i1],A[i2]}}.
+	\refentry \mathem{\mmaDef{FResolveDerivatives}[setup,expr]} \refdesc
+	Iteratively resolves all functional derivative operators \mathem{\mmaDef{FDOp}} in the expression.
+	\refentry \mathem{\mmaDef{FResolveFDOp}[setup,expr]} \refdesc
+	Resolves the right-most \mathem{\mmaDef{FDOp}} in every \mathem{\mmaDef{FTerm}}.
+	\refentry \mathem{\mmaDef{FTruncate}[setup,expr]} \refdesc
+	Truncates \mathem{expr} according to the truncation table in \mathem{setup}. Replaces undetermined \mathem{\mmaDef{AnyField}} with explicit fields and removes terms not included in the truncation.
+	Open indices are ignored and the expression must not contain unresolved \mathem{\mmaDef{FDOp}}.
+	\refentry \mathem{\mmaDef{FTruncateOpenIndices}[setup,expr]} \refdesc
+	Truncates open indices in \mathem{expr} according to the truncation tables specified in the \mathem{setup}.
+	Explicitly, a sum is taken over all possible fields for every single open-index \mathem{\mmaDef{AnyField}} in the expression.
+	\refentry \mathem{\mmaDef{FSimplify}[setup,expr]} \refdesc
+	Simplifies \mathem{expr} by identifying and combining terms. Optionally, one can either pass a symmetry list directly \mathem{"Symmetries"->symmetryList}, or include it in the given \mathem{\mmaDef{FEx}} - both will be taken into account. Of all terms related by the symmetries, only one is kept, so that the result equals \mathem{expr} only after applying \mathem{\mmaDef{FSymmetrise}}.\newline
+	 Disconnected diagrams are simplified component-wise; reorderings of disconnected components are recognised as equivalent and merged with the correct sign from permuting the sub-graphs.
+	\refentry \mathem{\mmaDef{FOrderFields}[setup,expr]} \refdesc
+	Orders all fields within \mathem{expr} according to the canonical ordering currently set for FunKit.
+	Normally, FunKit takes care of field ordering automatically, but this function allows manual reordering when needed.
+	\refentry \mathem{\mmaDef{FExpand}[setup,expr,order]} \refdesc
+	Expands powers of FTerm and FEx expressions up to the specified order. This is useful for expanding expressions like $(FTerm[...])^n$ into explicit sums of terms. Automatically fixes indices to ensure uniqueness after expansion.
+	\refentry \mathem{\mmaDef{DExpand}[setup,expr,order]} \refdesc
+	Expands expressions containing \mathem{\mmaDef{FDOp}} up to the specified order. Similar to \mathem{\mmaDef{FExpand}}, but specifically handles expansions involving functional derivatives.
+	\refentry \mathem{\mmaDef{FDisconnectedQ}[setup,expr]} \refdesc
+	Checks whether a given \mathem{\mmaDef{FTerm}} represents a connected or disconnected diagram. Returns \mathem{\mmaDef{True}} if it is disconnected.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Routing,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{5.2cm} p{10.0cm}}
-		\mathem{\mmaDef{FRoute}[setup, expr]} & 
-		\small Routes indices and momenta in functional expressions, organising terms by loop order. For \mathem{\mmaDef{FTerm}}, returns an Association with keys \mathem{"Expression"}, \mathem{"ExternalIndices"}, and \mathem{"LoopMomenta"}.\newline
-		For \mathem{\mmaDef{FEx}}, returns an Association with keys like \mathem{"0-Loop"}, \mathem{"1-Loop"}, etc.
-		\\[3ex]
-		\mathem{\mmaDef{FSetLoopMomentumName}[name]} &
-		\small Sets the symbol for loop momentum variables. Must be a string (Default: \mathem{"l"}) which will then lead to momenta \mathem{l1}, \mathem{lf1}, etc.
-		\\[3ex]
-		\mathem{\mmaDef{FSetRoutingAlgorithm}[algorithm]} &
-		\small Selects how \mathem{\mmaDef{FRoute}} handles the routing of momenta. Available choices for \mathem{algorithm} are \mathem{"Default"} (routes momenta such that fermionic momenta flow through fermionic lines) and \mathem{"Regulator"} (never routes momenta through regulators). Note that the second choice can be problematic at finite temperatures, as Matsubara frequencies are not propagated correctly.
-		\\[3ex]
-		\mathem{\mmaDef{FUnroute}[setup, expr]} &
-		\small \textbf{Experimental:} Reverses the index and momentum routing performed by FRoute, i.e., converts routed expressions back to superindex notation.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Symmetries}
+	\refentry \mathem{\mmaDef{FSymmetry}[factor,cycle1,...]} \refdesc
+	Describes the symmetry of an expression under a permutation of its open superindices. Each cycle is a list of indices, e.g., \mathem{{i1,i2}} for the exchange of \mathem{i1} and \mathem{i2}. All cycles are applied simultaneously and must not share indices.\newline
+	\mathem{factor} is \mathem{\mmaDef{Symmetric}} ($+1$), \mathem{\mmaDef{Antisymmetric}} ($-1$), or a number.
+	\refentry \mathem{\mmaDef{FMakeSymmetryList}[sym1,sym2,...]} \refdesc
+	Combines \mathem{\mmaDef{FSymmetry}} objects into a symmetry list, which is passed to \mathem{\mmaDef{FTakeDerivatives}} or \mathem{\mmaDef{FSimplify}} with the option \mathem{"Symmetries"}. The identity is added automatically, but compositions of the given permutations are not.\newline
+	The list can also be attached to an expression directly:\newline
+	\mathem{\mmaDef{FEx}[..., "Symmetries"->symmetryList]}
+	\refentry \mathem{\mmaDef{FMakeSymmetryList}[setup,fields]} \refdesc
+	Returns a list of symmetries under exchanges of identical fields. \mathem{fields} must be given as a list of indexed fields, e.g., \mathem{{f1[i1],...}}.\newline
+	Use with care: everything the simplified expression is contracted with must share all of these symmetries.
+	\refentry \mathem{\mmaDef{FSymmetrise}[setup,expr,symmetryList]} \refdesc
+	Averages \mathem{expr} over all permutations in \mathem{symmetryList}, including their factors. If no list is given, the one attached to \mathem{expr} is used.
+	This restores the full expression from one that has been simplified with symmetries, provided that the list also contains all compositions of its permutations.
+	\refentry \mathem{\mmaDef{FCheckSymmetry}[setup,expr,symmetryList]} \refdesc
+	Returns \mathem{\mmaDef{True}} if \mathem{expr} has all symmetries in \mathem{symmetryList}. This should be checked before simplifying expressions that were built by hand or contain only a subset of all diagrams.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Modifying the Notation,
-title filled=false,
-colback=pastelblue!5!white,
-colframe=pastelblue,
-fonttitle=\bfseries]
-\begin{tabular}{p{5.4cm} p{9.8cm}}
-	\mathem{\mmaDef{FAddCorrelationFunction}[obj]} & 
-	\small Adds an object that reacts to reordering and to functional derivatives.
-	\\[3ex]
-	\mathem{\mmaDef{FAddOrderedObject}[obj]} & 
-	\small Adds an object that reacts to reordering but not to functional derivatives.
-	\\[3ex]
-	\mathem{\mmaDef{FAddIndexedObject}[obj]} & 
-	\small Adds an object that does not react to reordering or to functional derivatives.
-	\\[3ex]
-	\mathem{\mmaDef{FAddObject}[obj]} & 
-	\small Adds an object that does not react to reordering or to functional derivatives and ignores whether indices are already contracted.
-	\\[3ex]
-	\mathem{\mmaDef{FShowCorrelationFunctions}[]} & 
-	\small Shows all objects that react to reordering and functional derivatives.
-	\\[3ex]
-	\mathem{\mmaDef{FShowOrderedObjects}[]} & 
-	\small Shows all objects that react to reordering.
-	\\[3ex]
-	\mathem{\mmaDef{FShowIndexedObjects}[]} & 
-	\small Shows all objects that require consistently closed indices.
-	\\[3ex]
-	\mathem{\mmaDef{FShowObjects}[]} & 
-	\small Shows all known objects.
-	\\[3ex]
-	\mathem{\mmaDef{FSetUnorderedIndices}[obj,ind]} &
-	\small Specifies which indices of an indexed object should never be reordered during field ordering operations. \mathem{ind} can be either a single index position, or a list thereof. Counting starts from the right at 1.
-	\\[3ex]
-	\mathem{\mmaDef{FSetSymmetricObject}[obj,fields]} & 
-	\small Sets an object with fields \mathem{fields={f1,...}} to be symmetric in all its indices.
-	\\[3ex]
-	\mathem{\mmaDef{FAddFDRule}[object, wrt, result]} & 
-	\small Adds a custom functional derivative rule to be used with priority when taking derivatives. Patterns should be used in general.\newline
+\begin{refbox}{Routing}
+	\refentry \mathem{\mmaDef{FRoute}[setup, expr]} \refdesc
+	Routes indices and momenta in functional expressions, organising terms by loop order. For \mathem{\mmaDef{FTerm}}, returns an Association with keys \mathem{"Expression"}, \mathem{"ExternalIndices"}, and \mathem{"LoopMomenta"}.\newline
+	For \mathem{\mmaDef{FEx}}, returns an Association with keys like \mathem{"0-Loop"}, \mathem{"1-Loop"}, etc.
+	\refentry \mathem{\mmaDef{FSetLoopMomentumName}[name]} \refdesc
+	Sets the symbol for loop momentum variables. Must be a string (Default: \mathem{"l"}) which will then lead to momenta \mathem{l1}, \mathem{lf1}, etc.
+	\refentry \mathem{\mmaDef{FSetRoutingAlgorithm}[algorithm]} \refdesc
+	Selects how \mathem{\mmaDef{FRoute}} handles the routing of momenta. Available choices for \mathem{algorithm} are:\newline
+	\mathem{"Canonical"} (default): the loop momentum runs through the regulator insertion and has the statistics of the regulated field, see \Cref{sec:routing}.\newline
+	\mathem{"Default"}: only ensures that fermionic momenta flow through fermionic lines. The choice of the loop momentum depends on the internal ordering of the expression.\newline
+	\mathem{"Regulator"}: never routes external momenta through regulators, but ignores the statistics of the fields. If this leads to wrong Matsubara frequencies, which can happen for fermionic external legs, \mathem{\mmaDef{FRoute}} aborts with the message \texttt{FRoute::statistics}.
+	\refentry \mathem{\mmaDef{FUnroute}[setup, expr]} \refdesc
+	\textbf{Experimental:} Reverses the index and momentum routing performed by FRoute, i.e., converts routed expressions back to superindex notation.
+\end{refbox}
+
+
+\begin{refbox}{Modifying the Notation}
+	\refentry \mathem{\mmaDef{FAddCorrelationFunction}[obj]} \refdesc
+	Adds an object that reacts to reordering and to functional derivatives.
+	\refentry \mathem{\mmaDef{FAddOrderedObject}[obj]} \refdesc
+	Adds an object that reacts to reordering but not to functional derivatives.
+	\refentry \mathem{\mmaDef{FAddIndexedObject}[obj]} \refdesc
+	Adds an object that does not react to reordering or to functional derivatives.
+	\refentry \mathem{\mmaDef{FAddObject}[obj]} \refdesc
+	Adds an object that does not react to reordering or to functional derivatives and ignores whether indices are already contracted.
+	\refentry \mathem{\mmaDef{FShowCorrelationFunctions}[]} \refdesc
+	Shows all objects that react to reordering and functional derivatives.
+	\refentry \mathem{\mmaDef{FShowOrderedObjects}[]} \refdesc
+	Shows all objects that react to reordering.
+	\refentry \mathem{\mmaDef{FShowIndexedObjects}[]} \refdesc
+	Shows all objects that require consistently closed indices.
+	\refentry \mathem{\mmaDef{FShowObjects}[]} \refdesc
+	Shows all known objects.
+	\refentry \mathem{\mmaDef{FSetUnorderedIndices}[obj,ind]} \refdesc
+	Specifies which indices of an indexed object should never be reordered during field ordering operations. \mathem{ind} can be either a single index position, or a list thereof. Counting starts from the right at 1.
+	\refentry \mathem{\mmaDef{FSetSymmetricObject}[obj,fields]} \refdesc
+	Sets an object with fields \mathem{fields={f1,...}} to be symmetric in all its indices.
+	\refentry \mathem{\mmaDef{FAddFDRule}[object, wrt, result]} \refdesc
+	Adds a custom functional derivative rule to be used with priority when taking derivatives. Patterns should be used in general.\newline
 	The rule applies to \mathem{object} (e.g., \mathem{\mmaDef{GammaN}[{f__},{i__}]}) when taking a derivative with respect to \mathem{wrt} (e.g., \mathem{ob[{f1_,f2_},{i1_,i2_}]}), which yields the \mathem{result} (e.g., \mathem{MyResult[{f1,f2,f},{i1,i2,i}]}).
-	\\[3ex]
-	\mathem{\mmaDef{FClearFDRules}[]} & 
-	\small Clears all custom functional derivative rules added with \mathem{\mmaDef{FAddFDRule}}.
-\end{tabular}
-\end{tcolorbox}
+	\refentry \mathem{\mmaDef{FClearFDRules}[]} \refdesc
+	Clears all custom functional derivative rules added with \mathem{\mmaDef{FAddFDRule}}.
+\end{refbox}
 
 
 
-\begin{tcolorbox}[title=Diagrammatic rules and Tracing with FORM,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{5.7cm} p{9.6cm}}
-		\mathem{\mmaDef{FMakeDiagrammaticRules}[setup]} & 
-		\small Generates a list of replacement rules that convert functional expressions into an explicit form that can be traced. The bases must be known to the \TensorBases package beforehand.
-		\\[3ex]
-		\mathem{\mmaDef{FSetSymmetricDressing}[obj,}
-		\newline\phantom{.}\hspace{4cm}\mathem{{f1,...}]} & 
-		\small Sets symmetry properties for diagrammatic dressing of objects.
-		The order of field arguments is taken to be irrelevant.
-		Alternatively, \mathem{\mmaDef{FSetSymmetricDressing}[obj, {f1,f2,...}, {1,3,...}]} allows specifying which indices should be symmetrised.
-		\\[3ex]
-		\mathem{\mmaDef{FormTrace}[expr]} & 
-		\small We extend the \mathem{\mmaDef{FormTrace}} command from \cite{Cyrol:2016zqb} to take \mathem{\mmaDef{FEx}} and \mathem{\mmaDef{FTerm}}. These are automatically traced in parallel, if possible.\newline 
-		\mathem{\mmaDef{FormTrace}[name,expr]} caches the result in a folder inside the trace cache called \mathem{name}. \newline
-		\mathem{\mmaDef{FormTrace}[expr,preReplRules,postReplRules]} and \mathem{\mmaDef{FormTrace}[name,expr,preReplRules,postReplRules]} allow for specifying  custom \FORM preRepl and postRepl rules, see \cite{Cyrol:2016zqb} and \mathem{\mmaDef{FormTrace}::\mmaCmt{usage}}.
-		\\[3ex]
-		\mathem{\mmaDef{FFormSimplify}[expr]} &
-		\small Simplifies expressions using FORM's output optimisation (O4) algorithms.
-		\mathem{\mmaDef{FFormSimplify}[expr,preReplRules,postReplRules]} allows specifying custom \FORM preRepl and postRepl rules, see \cite{Cyrol:2016zqb}.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeSPFormRule}[{l1,...},p,}
-		\newline\phantom{.}\hspace{4cm}\mathem{{p1,...}]} & 
-		\small Creates a \FORM rule for a symmetric point momentum configuration.
-		The first argument is a list of loop momenta \mathem{{l1,l2,...}}.
-		The second argument \mathem{p} is the average momentum scale.
-		The third argument is a list of external leg momenta \mathem{{p1,p2,...}}. The rule projects all momenta to a symmetric configuration with average momentum \mathem{p}.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeSPFiniteTFormRule}[{l1,...},}
-		\newline\phantom{.}\hspace{3.7cm}\mathem{p,{p1,...}]} & 
-		\small Creates a \FORM rule for a $(d-1)$-dimensional symmetric point configuration, i.e., a purely spatial symmetric point. Parameters are identical to the ones in \mathem{\mmaDef{FMakeSPFormRule}}.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeP0Rule}[{p1,...},{prj1,...}]} & 
-		\small Creates a replacement rule to project temporal components of momentum expressions. The first argument is a list of external leg momenta \mathem{{p1,p2,...}}.
-		The second argument is a list \mathem{{prj1,prj2,...}} of values to be projected on for the temporal components of the given momenta.
-		I.e., this sets \mathem{vec[pi,0]} to the value of \mathem{prji}.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeP0FormRule}[{p1,...},}
-		\newline\phantom{.}\hspace{3.75cm}\mathem{{prj1,...}]} &  
-		\small Creates a \FORM rule to project temporal components of momentum expressions.  Parameters are identical to the ones in \mathem{\mmaDef{FMakeP0Rule}}.
-		\\[3ex]
-		\mathem{\mmaDef{FClearTraceCache}[]} &
-		\small Removes all cached trace files from the trace cache directory. \mathem{\mmaDef{FClearTraceCache}[subdirectory]} removes files from a specific subdirectory within the cache.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeFormMomentumExpansion}[p1,...]} &
-		\small Creates a \FORM rule to expand out any scalar products in expressions. The optional momenta arguments specify which momenta to expand.
-		Can be passed as a postRepl or preRepl rule to \mathem{\mmaDef{FormTrace}} or \mathem{\mmaDef{FFormSimplify}}. \textit{Warning:} usually, this degrades the performance of \FORM.
-		\\[3ex]
-		\mathem{\mmaDef{FMakeFiniteTFormMomentumExpansion}[}
-		\newline\phantom{.}\hspace{4.42cm}\mathem{p1,...]} &
-		\small Creates a \FORM rule to expand scalar products into spatial and temporal parts, given the momenta to expand.
-		Separates d-dimensional momenta into (d-1)-dimensional spatial parts and time components. \textit{Warning:} usually, this degrades the performance of \FORM.
-		\\[3ex]
-		\mathem{\mmaDef{FIterativelySum}[list]} &
-		\small Efficiently sums large lists of expressions by breaking them into subsets, repeatedly summing and simplifying until only a single expression remains.
-		\mathem{\mmaDef{FIterativelySum}[list, finalSize]} returns a list of specified \mathem{finalSize} with equally-sized terms. Uses parallel processing for optimal performance.
-		\\[3ex]
-		\mathem{\mmaDef{FDiagramSimplify}[expr]} &
-		\small Simplifies diagrammatic expressions by collecting terms and optimising their structure using advanced algorithms to identify common subexpressions and factor them efficiently.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Diagrammatic rules and Tracing with FORM}
+	\refentry \mathem{\mmaDef{FMakeDiagrammaticRules}[setup]} \refdesc
+	Generates a list of replacement rules that convert functional expressions into an explicit form that can be traced. The bases must be known to the \TensorBases package beforehand.
+	\refentry \mathem{\mmaDef{FSetSymmetricDressing}[obj,{f1,...}]} \refdesc
+	Sets symmetry properties for diagrammatic dressing of objects.
+	The order of field arguments is taken to be irrelevant.
+	Alternatively, \mathem{\mmaDef{FSetSymmetricDressing}[obj, {f1,f2,...}, {1,3,...}]} allows specifying which indices should be symmetrised.
+	\refentry \mathem{\mmaDef{FormTrace}[expr]} \refdesc
+	We extend the \mathem{\mmaDef{FormTrace}} command from \cite{Cyrol:2016zqb} to take \mathem{\mmaDef{FEx}} and \mathem{\mmaDef{FTerm}}. These are automatically traced in parallel, if possible.\newline
+	\mathem{\mmaDef{FormTrace}[name,expr]} caches the result in a folder inside the trace cache called \mathem{name}. \newline
+	\mathem{\mmaDef{FormTrace}[expr,preReplRules,postReplRules]} and \mathem{\mmaDef{FormTrace}[name,expr,preReplRules,postReplRules]} allow for specifying  custom \FORM preRepl and postRepl rules, see \cite{Cyrol:2016zqb} and \mathem{\mmaDef{FormTrace}::\mmaCmt{usage}}.
+	\refentry \mathem{\mmaDef{FFormSimplify}[expr]} \refdesc
+	Simplifies expressions using FORM's output optimisation (O4) algorithms.
+	\mathem{\mmaDef{FFormSimplify}[expr,preReplRules,postReplRules]} allows specifying custom \FORM preRepl and postRepl rules, see \cite{Cyrol:2016zqb}.
+	\refentry \mathem{\mmaDef{FMakeSPFormRule}[{l1,...},p,{p1,...}]} \refdesc
+	Creates a \FORM rule for a symmetric point momentum configuration.
+	The first argument is a list of loop momenta \mathem{{l1,l2,...}}.
+	The second argument \mathem{p} is the average momentum scale.
+	The third argument is a list of external leg momenta \mathem{{p1,p2,...}}. The rule projects all momenta to a symmetric configuration with average momentum \mathem{p}.
+	\refentry \mathem{\mmaDef{FMakeSPFiniteTFormRule}[{l1,...},p,{p1,...}]} \refdesc
+	Creates a \FORM rule for a $(d-1)$-dimensional symmetric point configuration, i.e., a purely spatial symmetric point. Parameters are identical to the ones in \mathem{\mmaDef{FMakeSPFormRule}}.
+	\refentry \mathem{\mmaDef{FMakeP0Rule}[{p1,...},{prj1,...}]} \refdesc
+	Creates a replacement rule to project temporal components of momentum expressions. The first argument is a list of external leg momenta \mathem{{p1,p2,...}}.
+	The second argument is a list \mathem{{prj1,prj2,...}} of values to be projected on for the temporal components of the given momenta.
+	I.e., this sets \mathem{vec[pi,0]} to the value of \mathem{prji}.
+	\refentry \mathem{\mmaDef{FMakeP0FormRule}[{p1,...},{prj1,...}]} \refdesc
+	Creates a \FORM rule to project temporal components of momentum expressions.  Parameters are identical to the ones in \mathem{\mmaDef{FMakeP0Rule}}.
+	\refentry \mathem{\mmaDef{FClearTraceCache}[]} \refdesc
+	Removes all cached trace files from the trace cache directory. \mathem{\mmaDef{FClearTraceCache}[subdirectory]} removes files from a specific subdirectory within the cache.
+	\refentry \mathem{\mmaDef{FMakeFormMomentumExpansion}[p1,...]} \refdesc
+	Creates a \FORM rule to expand out any scalar products in expressions. The optional momenta arguments specify which momenta to expand.
+	Can be passed as a postRepl or preRepl rule to \mathem{\mmaDef{FormTrace}} or \mathem{\mmaDef{FFormSimplify}}. \textit{Warning:} usually, this degrades the performance of \FORM.
+	\refentry \mathem{\mmaDef{FMakeFiniteTFormMomentumExpansion}[p1,...]} \refdesc
+	Creates a \FORM rule to expand scalar products into spatial and temporal parts, given the momenta to expand.
+	Separates d-dimensional momenta into (d-1)-dimensional spatial parts and time components. \textit{Warning:} usually, this degrades the performance of \FORM.
+	\refentry \mathem{\mmaDef{FIterativelySum}[list]} \refdesc
+	Efficiently sums large lists of expressions by breaking them into subsets, repeatedly summing and simplifying until only a single expression remains.
+	\mathem{\mmaDef{FIterativelySum}[list, finalSize]} returns a list of specified \mathem{finalSize} with equally-sized terms. Uses parallel processing for optimal performance.
+	\refentry \mathem{\mmaDef{FDiagramSimplify}[expr]} \refdesc
+	Simplifies diagrammatic expressions by collecting terms and optimising their structure using advanced algorithms to identify common subexpressions and factor them efficiently.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Code output,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{3.8cm} p{12.0cm}}
-		\mathem{\mmaDef{JuliaForm}[expr]} & 
-		\small Translates the given mathematical expression to Julia code.
-		\\[3ex]
-		\mathem{\mmaDef{JuliaCode}[expr]} & 
-		\small Generates a return statement for Julia code for the given mathematical expression.
-		\\[3ex]
-		\mathem{\mmaDef{MakeJuliaFunction}[...]} &
-		\small Generates a Julia function definition based on specified options. \newline See \mathem{\mmaDef{Options}[\mmaDef{MakeJuliaFunction}]} for available settings.
-		\\[3ex]
-		\mathem{\mmaDef{FortranCodeForm}[expr]} &
-		\small Translates the given mathematical expression to Fortran code.
-		\\[3ex]
-		\mathem{\mmaDef{FortranCode}[expr]} &
-		\small Generates optimised Fortran code for the given mathematical expression.
-		\\[3ex]
-		\mathem{\mmaDef{MakeFortranFunction}[...]} &
-		\small Generates a Fortran function definition based on specified options. \newline See \mathem{\mmaDef{Options}[\mmaDef{MakeFortranFunction}]} for available settings.
-		\\[3ex]
-		\mathem{\mmaDef{CppForm}[expr]} & 
-		\small Translates the given mathematical expression to C++ code.
-		\\[3ex]
-		\mathem{\mmaDef{CppCode}[expr]} & 
-		\small Generates a return statement for C++ code for the given mathematical expression.
-		\\[3ex]
-		\mathem{\mmaDef{CppCodeFORM}[expr]} & 
-		\small Generates a return statement for C++ code using FORM's output functionality for the given mathematical expression.
-		\\[3ex]
-		\mathem{\mmaDef{MakeCppClass}[...]} & 
-		\small Generates code for a C++ class. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppClass}]}.
-		\\[3ex]
-		\mathem{\mmaDef{MakeCppHeader}[...]} & 
-		\small Generates code for a C++ header. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppHeader}]}.
-		\\[3ex]
-		\mathem{\mmaDef{MakeCppBlock}[...]} & 
-		\small Generates code for a C++ namespace. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppBlock}]}.
-		\\[3ex]
-		\mathem{\mmaDef{MakeCppFunction}[...]} & 
-		\small Generates code for a C++ function/method. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppFunction}]}.
-		\\[3ex]
-		\mathem{\mmaDef{FUseCppPowr}[bool]} & 
-		\small Controls whether to use the \texttt{powr} function for power operations in C++ code generation.
-		\\[3ex]
-		\mathem{\mmaDef{FormatCppCode}[string]} & 
-		\small Uses \texttt{clang-format}, if available on the system, to automatically format a given string of C++ code.
-		\\[3ex]
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Code output}
+	\refentry \mathem{\mmaDef{JuliaForm}[expr]} \refdesc
+	Translates the given mathematical expression to Julia code.
+	\refentry \mathem{\mmaDef{JuliaCode}[expr]} \refdesc
+	Generates a return statement for Julia code for the given mathematical expression.
+	\refentry \mathem{\mmaDef{MakeJuliaFunction}[...]} \refdesc
+	Generates a Julia function definition based on specified options. \newline See \mathem{\mmaDef{Options}[\mmaDef{MakeJuliaFunction}]} for available settings.
+	\refentry \mathem{\mmaDef{FortranCodeForm}[expr]} \refdesc
+	Translates the given mathematical expression to Fortran code.
+	\refentry \mathem{\mmaDef{FortranCode}[expr]} \refdesc
+	Generates optimised Fortran code for the given mathematical expression.
+	\refentry \mathem{\mmaDef{MakeFortranFunction}[...]} \refdesc
+	Generates a Fortran function definition based on specified options. \newline See \mathem{\mmaDef{Options}[\mmaDef{MakeFortranFunction}]} for available settings.
+	\refentry \mathem{\mmaDef{CppForm}[expr]} \refdesc
+	Translates the given mathematical expression to C++ code.
+	\refentry \mathem{\mmaDef{CppCode}[expr]} \refdesc
+	Generates a return statement for C++ code for the given mathematical expression.
+	\refentry \mathem{\mmaDef{CppCodeFORM}[expr]} \refdesc
+	Generates a return statement for C++ code using FORM's output functionality for the given mathematical expression.
+	\refentry \mathem{\mmaDef{MakeCppClass}[...]} \refdesc
+	Generates code for a C++ class. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppClass}]}.
+	\refentry \mathem{\mmaDef{MakeCppHeader}[...]} \refdesc
+	Generates code for a C++ header. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppHeader}]}.
+	\refentry \mathem{\mmaDef{MakeCppBlock}[...]} \refdesc
+	Generates code for a C++ namespace. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppBlock}]}.
+	\refentry \mathem{\mmaDef{MakeCppFunction}[...]} \refdesc
+	Generates code for a C++ function/method. \newline The output is customised through its options, see \mathem{\mmaDef{Options}[\mmaDef{MakeCppFunction}]}.
+	\refentry \mathem{\mmaDef{FUseCppPowr}[bool]} \refdesc
+	Controls whether to use the \texttt{powr} function for power operations in C++ code generation.
+	\refentry \mathem{\mmaDef{FormatCppCode}[string]} \refdesc
+	Formats a given string of C++ code with a fast built-in formatter. After calling \mathem{\mmaDef{FSetUseClangFormat}[\mmaDef{True}]}, \texttt{clang-format} is used instead, if available on the system.
+\end{refbox}
 
 
-\begin{tcolorbox}[title=Global Options,
-	title filled=false,
-	colback=pastelblue!5!white,
-	colframe=pastelblue,
-	fonttitle=\bfseries]
-	\begin{tabular}{p{5.2cm} p{10.0cm}}		
-		\mathem{\mmaDef{FSetGlobalSetup}[setup]} & 
-		\small Sets a global setup that is used by all FEDeriK functions when no setup is explicitly provided. 
-		This allows for calling functions like \mathem{\mmaDef{FTakeDerivatives}[expr,derivativeList]} without passing the setup each time. \mathem{\mmaDef{FSetGlobalSetup}[]} clears the global setup.
-		\\[3ex]
-		\mathem{\mmaDef{FSetAutoBuildSymmetryList}[bool]} & 
-		\small Sets whether a symmetry list should be automatically built when taking derivatives. Default is True.
-		\\[3ex]
-		\mathem{\mmaDef{FSetAutoSimplify}[bool]} & 
-		\small Sets whether automatic simplification should be applied when taking derivatives and truncating. Default is True.
-		\\[3ex]
-		\mathem{\mmaDef{FSetDebugLevel}[int]} & 
-		\small Sets the amount of debug output given by \FunKit. 
-		Default is 0, can be set up to 7. \textbf{Warning:} high values massively degrade performance.
-		\\[3ex]
-		\mathem{\mmaDef{FSetAlwaysExpandLorentzTensors}[bool]} & 
-		\small Specifies whether to set or unset the option \mathem{\mmaDef{ExpandLorentzStructures}} for \FormTracer. Default is \mathem{\mmaDef{True}}.
-		\\[3ex]
-		\mathem{\mmaDef{FSetCacheDirectory}[folder]} & 
-		\small Changes the directory where traced expressions are cached.
-		\mathem{\mmaDef{FSetCacheDirectory}[]} resets the cache directory to the default \texttt{/tmp/TraceCache/}.
-		\\[3ex]
-		\mathem{\mmaDef{FSetRegisterSize}[int]} &
-		\small Sets the number of available registers for optimisation in C++ code generation. This is in particular important for calculations on the GPU, where the number of registers is very limited.	The default value is 32, but a larger value on CPU may improve performance.
-		\\[3ex]
-		\mathem{\mmaDef{FSetNotationA}[]} &
-		\small Activates the default two-list object notation: \mathem{obj[\{f1,f2,...\},\{i1,i2,...\}]}. This is the standard \FunKit notation and is active by default at load time.
-		\\[3ex]
-		\mathem{\mmaDef{FSetNotationB}[]} &
-		\small Activates the field[index] object notation: \mathem{obj[f1[i1],f2[i2],...]}. In this notation each argument to a correlation function directly pairs its field with its index.
-		\\[3ex]
-		\mathem{\mmaDef{FSetCodeOptimization}[bool]} &
-		\small Enables (\mathem{\mmaDef{True}}, default) or disables (\mathem{\mmaDef{False}}) the C++ code optimisation pipeline.
-		\\[3ex]
-		\mathem{\mmaDef{FSetFastMath}[bool]} &
-		\small Enables CUDA fast-math intrinsics (\texttt{\_\_expf}, \texttt{\_\_logf}, etc.). Single precision only.
-		\\[3ex]
-		\mathem{\mmaDef{FSetMaxKernelTerms}[int]} &
-		\small Sets max terms per sub-kernel before splitting. Default 500.
-		\\[3ex]
-		\mathem{\mmaDef{FSetCodePrecision}[precision]} &
-		\small Sets code precision. Accepts \mathem{"single"} or \mathem{"double"}. Default \mathem{"double"}.
-	\end{tabular}
-\end{tcolorbox}
+\begin{refbox}{Global Options}
+	\refentry \mathem{\mmaDef{FSetGlobalSetup}[setup]} \refdesc
+	Sets a global setup that is used by all FEDeriK functions when no setup is explicitly provided.
+	This allows for calling functions like \mathem{\mmaDef{FTakeDerivatives}[expr,derivativeList]} without passing the setup each time. \mathem{\mmaDef{FSetGlobalSetup}[]} clears the global setup.
+	\refentry \mathem{\mmaDef{FSetAutoBuildSymmetryList}[bool]} \refdesc
+	Sets whether a symmetry list should be automatically built when taking derivatives. Default is False, i.e., symmetries are only used if they are given explicitly.
+	\refentry \mathem{\mmaDef{FSetAutoSimplify}[bool]} \refdesc
+	Sets whether automatic simplification should be applied when taking derivatives and truncating. Default is True.
+	\refentry \mathem{\mmaDef{FSetDebugLevel}[int]} \refdesc
+	Sets the amount of debug output given by \FunKit.
+	Default is 0, can be set up to 7. \textbf{Warning:} high values massively degrade performance.
+	\refentry \mathem{\mmaDef{FSetAlwaysExpandLorentzTensors}[bool]} \refdesc
+	Specifies whether to set or unset the option \mathem{\mmaDef{DisentangleLorentzStructures}} for \FormTracer. Default is \mathem{\mmaDef{True}}.
+	\refentry \mathem{\mmaDef{FSetCacheDirectory}[folder]} \refdesc
+	Changes the directory where traced expressions are cached.
+	\mathem{\mmaDef{FSetCacheDirectory}[]} resets the cache directory to the default \texttt{/tmp/TraceCache/}.
+	\refentry \mathem{\mmaDef{FSetRegisterSize}[int]} \refdesc
+	Sets the number of available registers for optimisation in C++ code generation. This is in particular important for calculations on the GPU, where the number of registers is very limited.	The default value is 32, but a larger value on CPU may improve performance.
+	\refentry \mathem{\mmaDef{FSetNotationA}[]} \refdesc
+	Activates the default two-list object notation: \mathem{obj[\{f1,f2,...\},\{i1,i2,...\}]}. This is the standard \FunKit notation and is active by default at load time.
+	\refentry \mathem{\mmaDef{FSetNotationB}[]} \refdesc
+	Activates the field[index] object notation: \mathem{obj[f1[i1],f2[i2],...]}. In this notation each argument to a correlation function directly pairs its field with its index.
+	\refentry \mathem{\mmaDef{FSetCodeOptimization}[bool]} \refdesc
+	Enables (\mathem{\mmaDef{True}}, default) or disables (\mathem{\mmaDef{False}}) the C++ code optimisation pipeline.
+	\refentry \mathem{\mmaDef{FSetFastMath}[bool]} \refdesc
+	Enables CUDA fast-math intrinsics (\texttt{\_\_expf}, \texttt{\_\_logf}, etc.). Single precision only.
+	\refentry \mathem{\mmaDef{FSetMaxKernelTerms}[int]} \refdesc
+	Sets max terms per sub-kernel before splitting. Default 500.
+	\refentry \mathem{\mmaDef{FSetCodePrecision}[precision]} \refdesc
+	Sets code precision. Accepts \mathem{"single"} or \mathem{"double"}. Default \mathem{"double"}.
+	\refentry \mathem{\mmaDef{FSetBackendCpp}} \refdesc Enables the C++ backend for derivatives, truncation, and simplification (default on).
+	\refentry \mathem{\mmaDef{FSetBackendMathematica}} \refdesc Enables the Mathematica backend for derivatives, truncation, and simplification.
+	\refentry \mathem{\mmaDef{FEvaluate}} \refdesc Explicitly evaluates an \mathem{\mmaDef{FDeferred}} node returned by an intermediate expression from the C++ backend.
+\end{refbox}
 
 \endgroup
 
 %%%%%%%%%%%%%%%%%%%%
-\bibliographystyle{elsarticle-num}
 \bibliography{bibliography}
 %%%%%%%%%%%%%%%%%%%%
 

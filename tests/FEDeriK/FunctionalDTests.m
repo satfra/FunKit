@@ -88,6 +88,19 @@ AppendTo[tests, VerificationTest[Head[FunKit`Private`SymmetricDerivative[{Phi, P
 
 AppendTo[tests, VerificationTest[CheckAbort[FunKit`Private`SymmetricDerivative[{Phi}, {i}, {Phi, Psi}, {j, k}], "AbortTriggered"], "AbortTriggered", {FunKit`Private`SymmetricDerivative::malformed}, TestID -> "SymmetricDerivative with mismatched fields should abort"]];
 
+(* Every permutation of the legs carries the sign of reordering them: for three identical Grassmann legs the sum is the
+   determinant of the single-leg metrics, for three bosonic legs it is the permanent. *)
+
+symmetricDerivativeOf[f_, commuteSign_] :=
+    FunKit`Private`SymmetricDerivative[{f, f, f}, {i1, i2, i3}, {f, f, f}, {j1, j2, j3}] /.
+        {_FMinus -> commuteSign, _SymmetryFactor -> 1, \[Gamma][_, {i_, -j_}] :> delta[i, j]};
+
+deltaMatrix = Outer[delta, {i1, i2, i3}, {j1, j2, j3}];
+
+AppendTo[tests, VerificationTest[Expand[symmetricDerivativeOf[Psi, -1] - Det[deltaMatrix]], 0, TestID -> "SymmetricDerivative: antisymmetric in Grassmann legs"]];
+
+AppendTo[tests, VerificationTest[Expand[symmetricDerivativeOf[Phi, 1] - Permanent[deltaMatrix]], 0, TestID -> "SymmetricDerivative: symmetric in bosonic legs"]];
+
 (**********************************************************************************
     Multi-Index Functional Derivatives
 **********************************************************************************)

@@ -372,7 +372,8 @@ AppendTo[
 (* (e) Both-Grassmann 2-leg G[{Psi,Psibar},...] is Grassmann-even (1+1=0).
    Commuting past Psi[k] gives (-1)*(-1) = +1.
    Pre-fix: malformed FMinus survives, FreeQ[res, FMinus, Infinity] FAILs.
-   Post-fix: two well-formed factors whose product reduces to +1. *)
+   Post-fix: two well-formed factors whose product reduces to +1.
+   The term with exchanged legs has a -1, but its metrics are zero. *)
 
 AppendTo[
     tests
@@ -382,12 +383,79 @@ AppendTo[
             Head[res] === FEx
                 && FreeQ[res, FDOp, Infinity]
                 && FreeQ[res, FMinus, Infinity]
-                && FreeQ[res, FTerm[___, -1, ___], Infinity]
+                && MemberQ[res, FTerm[Psi[k], \[Gamma][{Psi, Psi}, _] \[Gamma][{Psibar, Psibar}, _]]]
         ]
         ,
         True
         ,
         TestID -> "FResolveFDOp Yukawa G: both-Grassmann 2-leg G past Psi gives +1"
+    ]
+];
+
+(**********************************************************************************
+    Derivatives w.r.t. two-point objects with Grassmann legs. With R_{ba} = (-1)^{ab} R_{ab},
+    the derivative of 1/2 G^{ab} R_{ab} w.r.t. R_{ab} is Sym_{ab} G^{ab}, and w.r.t. G^{ab} it is Sym_{ab} R_{ab}.
+**********************************************************************************)
+
+regulatorSetup = MapAt[Append[#, R -> {{Phi, Phi}, {Psi, Psibar}}]&, yukawaSetup, Key["Truncation"]];
+
+regulatorTrace = FTerm[1/2, Propagator[{AnyField, AnyField}, {a, b}], R[{AnyField, AnyField}, {-a, -b}]];
+
+(* The embedded multi-leg FDOp runs through the Mathematica implementation under either backend, see above. *)
+
+differenceFrom[expected_, dF_] :=
+    Quiet[
+        FSimplify[regulatorSetup,
+            FEx[FTruncate[regulatorSetup, FResolveDerivatives[regulatorSetup, FTerm[FDOp[dF]] ** regulatorTrace]], FTerm[-1] ** expected]
+        ],
+        FunKit::cppFallback
+    ];
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        differenceFrom[FTerm[1/2, Propagator[{Phi, Phi}, {i1, i2}]], R[{Phi, Phi}, {-i1, -i2}]]
+        ,
+        FEx[]
+        ,
+        TestID -> "Derivative w.r.t. R: two bosonic legs"
+    ]
+];
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        differenceFrom[FTerm[Propagator[{Psi, Psibar}, {i1, i2}]], R[{Psi, Psibar}, {-i1, -i2}]]
+        ,
+        FEx[]
+        ,
+        TestID -> "Derivative w.r.t. R: legs {Psi, Psibar}"
+    ]
+];
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        differenceFrom[FTerm[Propagator[{Psibar, Psi}, {i1, i2}]], R[{Psibar, Psi}, {-i1, -i2}]]
+        ,
+        FEx[]
+        ,
+        TestID -> "Derivative w.r.t. R: legs {Psibar, Psi}"
+    ]
+];
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        differenceFrom[FTerm[R[{Psi, Psibar}, {-i1, -i2}]], Propagator[{Psi, Psibar}, {i1, i2}]]
+        ,
+        FEx[]
+        ,
+        TestID -> "Derivative w.r.t. G: legs {Psi, Psibar}"
     ]
 ];
 

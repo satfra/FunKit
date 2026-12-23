@@ -140,6 +140,7 @@ def plot(table, tools, output):
         ax.set_xticklabels(labels, rotation=30, ha="right", fontsize=8)
         ax.set_ylabel("Time (s)")
         ax.set_yscale("log")
+        ax.set_ylim(bottom=2e-3)
 
     handles, lbls = axes[0].get_legend_handles_labels()
     plt.tight_layout()

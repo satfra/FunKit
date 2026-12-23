@@ -40,18 +40,20 @@ FunctionalD::malformed = "Cannot take a derivative of `1`. Expression is either 
 
 SymmetricDerivative::malformed = "Cannot take symmetric derivative with given arguments: number of fields do not match.";
 
+(*Derivative of obj[fields1, ind1] w.r.t. obj[fields2, ind2]: a sum over all ways to match the legs. Each one carries
+  the sign of reordering the legs of obj, i.e. one FMinus for every pair of legs that ends up in reverse order.*)
 SymmetricDerivative[fields1_, ind1_, fields2_, ind2_] :=
     Module[
-        {ret, perms, pidx, idx}
+        {perms, reorderingSign, metrics}
         ,
-        (*Build all permuatations*)
         If[Length[fields1] =!= Length[fields2],
             Message[SymmetricDerivative::malformed];
             Abort[];
         ];
         perms = Permutations[Range[Length[fields2]]];
-        ret = Table[Times @@ Table[makeObj[\[Gamma], {fields1[[idx]], fields2[[perms[[pidx, idx]]]]}, {ind1[[idx]], -ind2[[perms[[pidx, idx]]]]}], {idx, 1, Length[perms[[pidx]]]}], {pidx, 1, Length[perms]}];
-        Return[SymmetryFactor[fields2, ind2] * Total[ret]];
+        reorderingSign[perm_] := Times @@ Map[makeObj[FMinus, fields2[[#]], ind2[[#]]]&, Select[Subsets[perm, {2}], Greater @@ #&]];
+        metrics[perm_] := Times @@ Table[makeObj[\[Gamma], {fields1[[idx]], fields2[[perm[[idx]]]]}, {ind1[[idx]], -ind2[[perm[[idx]]]]}], {idx, Length[perm]}];
+        Return[SymmetryFactor[fields2, ind2] * Total[Map[reorderingSign[#] * metrics[#]&, perms]]];
     ];
 
 (**********************************************************************************

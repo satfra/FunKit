@@ -22,7 +22,32 @@ BenchmarkThunk[label_String, thunk_, nWarm_Integer:2, nRuns_Integer:5] :=
                 ,
                 {i, nRuns}
             ];
-        WriteString[$Output, "\r    " <> label <> ": " <> ToString[NumberForm[Mean[ts], {5, 3}]] <> " s           \n"];
+        BenchmarkSummary[label, ts]
+    ];
+
+(* DoFun and QMeS are timed in a fresh kernel without FunKit: loading DoFun
+   checks for updates online, and QMeS slows down in long sessions. For the
+   format of derivation see ReferenceRun.m. *)
+
+$ReferenceRunScript = FileNameJoin[{DirectoryName[$InputFileName], "ReferenceRun.m"}];
+
+BenchmarkReference[tool_String, derivation_, nWarm_Integer, nRuns_Integer] :=
+    Module[{input = CreateFile[], output = CreateFile[], ts},
+        WriteString[$Output, "    " <> tool <> " Full: running in a fresh kernel..."];
+        Put[{tool, derivation, nWarm, nRuns}, input];
+        RunProcess[{First[$CommandLine], "-script", $ReferenceRunScript, input, output}];
+        ts = Get[output];
+        DeleteFile[{input, output}];
+        If[!MatchQ[ts, {__Real}],
+            Print["\nERROR: the " <> tool <> " derivation failed."];
+            Abort[];
+        ];
+        BenchmarkSummary[tool <> " Full", ts]
+    ];
+
+BenchmarkSummary[label_String, ts_List] :=
+    (
+        WriteString[$Output, "\r    " <> label <> ": " <> ToString[NumberForm[Mean[ts], {5, 3}]] <> " s                    \n"];
         <|
             "Label" -> label
             ,
@@ -37,7 +62,7 @@ BenchmarkThunk[label_String, thunk_, nWarm_Integer:2, nRuns_Integer:5] :=
             ,
             "Runs" -> ts
         |>
-    ];
+    );
 
 (**********************************************************************************
     C++ backend availability (memoized; builds the engine on first call)
@@ -145,33 +170,11 @@ BenchmarkCase[title_String, derivList_List, fkSetup_Association, qmesSetup_, doF
         FSetAutoSimplify[True];
         (* QMeS — without ReduceIdenticalFlowDiagrams for fair comparison *)
         If[qmesSetup =!= None && !$BenchmarkFunKitOnly,
-            results["QMeS-Full"] =
-                BenchmarkThunk[
-                    "QMeS Full"
-                    ,
-                    Function[{},
-                        DeriveFunctionalEquation[qmesSetup, derivList, "OutputLevel" -> "SuperindexDiagrams"]
-                    ]
-                    ,
-                    nWarm
-                    ,
-                    nRuns
-                ];
+            results["QMeS-Full"] = BenchmarkReference["QMeS", {qmesSetup, derivList}, nWarm, nRuns];
         ];
         (* DoFun — with identify->False to skip diagram reduction for fair comparison *)
         If[doFunSetupStr =!= None && !$BenchmarkFunKitOnly,
-            results["DoFun-Full"] =
-                BenchmarkThunk[
-                    "DoFun Full"
-                    ,
-                    Function[{},
-                        wrapDoFun[doFunSetupStr <> "doRGE[" <> doFunFields <> ", identify->False]"]
-                    ]
-                    ,
-                    nWarm
-                    ,
-                    nRuns
-                ];
+            results["DoFun-Full"] = BenchmarkReference["DoFun", doFunSetupStr <> "doRGE[" <> doFunFields <> ", identify->False]", nWarm, nRuns];
         ];
         <|"Title" -> title, "Results" -> results|>
     ];
@@ -181,7 +184,7 @@ BenchmarkCase[title_String, derivList_List, fkSetup_Association, qmesSetup_, doF
 **********************************************************************************)
 
 BenchmarkDSECase[title_String, field_, derivList_List, fkSetup_Association, qmesSetup_, doFunSetupStr_, doFunCmd_String, nWarm_Integer:2, nRuns_Integer:5] :=
-    Module[{dse, fkDerivRes, fkTruncRes, results = <||>, qmesDerivList},
+    Module[{dse, fkDerivRes, fkTruncRes, results = <||>},
         FSetGlobalSetup[fkSetup];
         Print["  [" <> title <> "]"];
         (* Disable AutoSimplify for fair comparison: QMeS does not reduce diagrams *)
@@ -295,37 +298,11 @@ BenchmarkDSECase[title_String, field_, derivList_List, fkSetup_Association, qmes
         FSetAutoSimplify[True];
         (* QMeS — for DSE, the derivative list includes the DSE field as the last entry *)
         If[qmesSetup =!= None && !$BenchmarkFunKitOnly,
-            qmesDerivList = Join[derivList, {field}];
-            results["QMeS-Full"] =
-                BenchmarkThunk[
-                    "QMeS Full"
-                    ,
-                    Function[{},
-                        Module[{diag},
-                            diag = DeriveFunctionalEquation[qmesSetup, qmesDerivList, "OutputLevel" -> "SuperindexDiagrams"];
-                            diag
-                        ]
-                    ]
-                    ,
-                    nWarm
-                    ,
-                    nRuns
-                ];
+            results["QMeS-Full"] = BenchmarkReference["QMeS", {qmesSetup, Join[derivList, {field}]}, nWarm, nRuns];
         ];
         (* DoFun — with identify->False to skip diagram reduction for fair comparison *)
         If[doFunSetupStr =!= None && !$BenchmarkFunKitOnly,
-            results["DoFun-Full"] =
-                BenchmarkThunk[
-                    "DoFun Full"
-                    ,
-                    Function[{},
-                        wrapDoFun[doFunSetupStr <> StringReplace[doFunCmd, "]" ~~ EndOfString :> ", identify->False]"]]
-                    ]
-                    ,
-                    nWarm
-                    ,
-                    nRuns
-                ];
+            results["DoFun-Full"] = BenchmarkReference["DoFun", doFunSetupStr <> StringReplace[doFunCmd, "]" ~~ EndOfString :> ", identify->False]"], nWarm, nRuns];
         ];
         <|"Title" -> title, "Results" -> results, "IsDSE" -> True|>
     ];
@@ -509,7 +486,7 @@ ExportBenchmarkCSV[allBenchmarks_List, outputDir_String] :=
                                         If[StringQ[#],
                                             "\"" <> # <> "\""
                                             ,
-                                            ToString[#]
+                                            ToString[#, CForm]
                                         ]
                                     )& /@ #
                                 ,

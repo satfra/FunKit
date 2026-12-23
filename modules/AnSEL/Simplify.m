@@ -190,11 +190,9 @@ FMakeSymmetryList[setup_, {fields___}, {indices___}] :=
                 subSymmetries[[idx]] = FBuildSymmetryList[setup, cycles, curFieldList] // DeleteDuplicates;
             ];
             If[IsGrassmann[setup, curField[[1]]],
-                (*For fermionic fields, we can only swap pairs, introducing a -1 factor*)
-                cycles = Map[Join[# /. Cycles -> Sequence, {-1}]&, PermutationCycles /@ Permutations[Range[Length[fieldsWPos[[idx]]]]]];
-                cycles = Select[cycles, Length[#[[1]]] == 2&];
+                (*For fermionic fields, every permutation contributes its signature as a factor*)
+                cycles = Map[Join[PermutationCycles[#] /. Cycles -> Sequence, {Signature[#]}]&, Permutations[Range[Length[fieldsWPos[[idx]]]]]];
                 subSymmetries[[idx]] = FBuildSymmetryList[setup, cycles, curFieldList] // DeleteDuplicates;
-                subSymmetries[[idx]] = Join[{<|"Rule" -> {}, "Factor" -> 1|>}, subSymmetries[[idx]]];
             ];
             ,
             {idx, 1, Length[fieldsWPos]}
