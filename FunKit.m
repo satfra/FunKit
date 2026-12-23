@@ -284,7 +284,7 @@ StyleBox[\"Author\",\nFontWeight->\"Bold\"]\): Franz Richard Sattler
 \!\(\*
 StyleBox[\"Version\",\nFontWeight->\"Bold\"]\): ",$FunKitVersion,"
 \!\(\*
-StyleBox[\"Year\",\nFontWeight->\"Bold\"]\): 2025
+StyleBox[\"Year\",\nFontWeight->\"Bold\"]\): 2026
 For more information and a brief introduction to the package, call \!\(\*
 StyleBox[\"FInfo\",\nFontColor->RGBColor[1, 0.5, 0]]\)[].
 To run the testing suite, you can call  \!\(\*
