@@ -7,30 +7,87 @@
       MakeFortranFunction        -- Wraps expression/body in a Fortran function
 
     Internal:
+      realArguments              -- Turns integer arguments of functions into real numbers
+      wrapFortranLines           -- Breaks long statements into continuation lines
       fortranFixNames            -- Renames optimizer variables to valid Fortran identifiers
       Uses IndentCode from Julia.m (shared helper)
 **********************************************************************************)
 
+(* Mathematica function -> Fortran intrinsic. The tmp$$ heads are placeholders which do not evaluate. *)
+$fortranIntrinsics = <|
+    "Sqrt" -> "sqrt", "Log" -> "log", "Abs" -> "abs", "Max" -> "max", "Min" -> "min",
+    "Sin" -> "sin", "Cos" -> "cos", "Tan" -> "tan",
+    "ArcSin" -> "asin", "ArcCos" -> "acos", "ArcTan" -> "atan",
+    "Sinh" -> "sinh", "Cosh" -> "cosh", "Tanh" -> "tanh",
+    "ArcSinh" -> "asinh", "ArcCosh" -> "acosh", "ArcTanh" -> "atanh",
+    "tmp$$exp" -> "exp", "tmp$$sqrt" -> "sqrt", "tmp$$atan2" -> "atan2",
+    "tmp$$sin" -> "sin", "tmp$$cos" -> "cos", "tmp$$tan" -> "tan",
+    "tmp$$sinh" -> "sinh", "tmp$$cosh" -> "cosh", "tmp$$tanh" -> "tanh"
+|>;
+
+$fortranNames = Join[$fortranIntrinsics, <|"tmp$$cmplx" -> "cmplx", "tmp$$double" -> "kind(1.0d0)", "Pi" -> "acos(-1.0d0)"|>];
+
+(* The arguments of Fortran functions are not converted: an integer has to be passed as a real number. *)
+realArguments[expr_, isFunction_] :=
+    expr /. f_Symbol[args__] /; isFunction[SymbolName[f]] && MemberQ[{args}, _Integer] :> f @@ Replace[{args}, n_Integer :> N[n], {1}];
+
+$fortranRules = {
+    (* Expand fmaGroup to arithmetic since Fortran has no fma intrinsic *)
+    fmaGroup[a_, b_, c_] :> a * b + c,
+    E^x_ :> Global`tmp$$exp[x],
+    E -> Global`tmp$$exp[1],
+    Complex[re_, im_] :> Global`tmp$$cmplx[re, im, Global`tmp$$double],
+    Power[n_Integer, Rational[1, 2]] :> Global`tmp$$sqrt[n],
+    Power[n_Integer, Rational[-1, 2]] :> 1 / Global`tmp$$sqrt[n],
+    (* Fortran integers have 32 bits *)
+    n : (_Integer | _Rational) /; Max[Abs[{Numerator[n], Denominator[n]}]] >= 2^31 :> N[n],
+    (*ArcTan[x, y] is x-part first, ATAN2(Y, X) is y-part first*)
+    ArcTan[a_, b_] :> Global`tmp$$atan2[b, a],
+    (* Functions without a Fortran intrinsic *)
+    Cot[x_] :> 1 / Global`tmp$$tan[x],
+    Sec[x_] :> 1 / Global`tmp$$cos[x],
+    Csc[x_] :> 1 / Global`tmp$$sin[x],
+    Coth[x_] :> 1 / Global`tmp$$tanh[x],
+    Sech[x_] :> 1 / Global`tmp$$cosh[x],
+    Csch[x_] :> 1 / Global`tmp$$sinh[x],
+    ArcCot[x_] :> ArcTan[1 / x],
+    ArcSec[x_] :> ArcCos[1 / x],
+    ArcCsc[x_] :> ArcSin[1 / x],
+    ArcCoth[x_] :> ArcTanh[1 / x],
+    ArcSech[x_] :> ArcCosh[1 / x],
+    ArcCsch[x_] :> ArcSinh[1 / x]
+};
+
 FortranCodeForm[expr_] :=
     Module[{processedExpr, Fstr},
-        (* Expand fmaGroup to arithmetic since Fortran has no fma intrinsic *)
-        processedExpr = expr //. fmaGroup[a_, b_, c_] :> a * b + c;
-        Fstr = ToString[System`FortranForm[processedExpr //. {
-            E^x_ :> Global`tmp$$exp[x],
-            Complex[re_, im_] :> Global`tmp$$cmplx[re, im],
-            (*ArcTan[x, y] is x-part first, ATAN2(Y, X) is y-part first: swap before the
-              name map below, which would otherwise emit the arguments positionally.*)
-            ArcTan[a_, b_] :> Global`tmp$$atan2[b, a]
-        }]];
-        StringReplace[Fstr,
-        {"tmp$$exp" -> "exp", "tmp$$cmplx" -> "cmplx", "tmp$$atan2" -> "atan2",
-        "Sqrt" -> "sqrt", "Log" -> "log",
-        "Sin" -> "sin", "Cos" -> "cos", "Tan" -> "tan", "Cot" -> "cot",
-        "ArcSin" -> "asin", "ArcCos" -> "acos", "ArcTan" -> "atan", "ArcCot" -> "acot",
-        "Sinh" -> "sinh", "Cosh" -> "cosh", "Tanh" -> "tanh", "Coth" -> "coth",
-        "ArcSinh" -> "asinh", "ArcCosh" -> "acosh", "ArcTanh" -> "atanh", "ArcCoth" -> "acoth",
-        "Pi" -> "acos(-1.0d0)"
+        processedExpr = realArguments[expr //. $fortranRules, KeyExistsQ[$fortranIntrinsics, #]&];
+        Fstr = ToString[System`FortranForm[processedExpr]];
+        StringReplace[Fstr, {
+            (* Real constants in double precision; digits belonging to a name are left alone. *)
+            RegularExpression["(?<![\\w.$])(\\d+\\.\\d*)e([+-]?\\d+)"] -> "$1d$2",
+            RegularExpression["(?<![\\w.$])(\\d+\\.\\d*)(?![\\w.])"] -> "$1d0",
+            RegularExpression["[A-Za-z_$][\\w$]*"] :> Lookup[$fortranNames, "$0", "$0"]
         }]
+    ];
+
+(* Statements have at most 132 characters per line up to Fortran 2018. *)
+$fortranLineLength = 100;
+
+(* Breaks long lines, preferably at a space, otherwise after a comma or an operator. *)
+wrapFortranLines[code_String] :=
+    StringRiffle[wrapFortranLine /@ StringSplit[code, "\n", All], "\n"];
+
+wrapFortranLine[line_String] :=
+    Module[{rest = line, pieces = {}, lastBreak, cut},
+        lastBreak[pattern_] := Max[0, Select[StringPosition[StringTake[rest, $fortranLineLength], pattern][[All, 2]], # < $fortranLineLength&]];
+        While[StringLength[rest] > $fortranLineLength,
+            cut = lastBreak[" "];
+            If[cut < $fortranLineLength / 2, cut = lastBreak[RegularExpression["[ ,/]|\\*(?!\\*)"]]];
+            If[cut === 0, Break[]];
+            AppendTo[pieces, StringTake[rest, cut]];
+            rest = StringDrop[rest, cut];
+        ];
+        StringRiffle[Append[pieces, rest], "&\n    "]
     ];
 
 (* Fortran identifiers must start with a letter. The optimizer produces names
@@ -108,7 +165,7 @@ FortranCode[equation_, name_:"kernel", OptionsPattern[]] :=
                 wrappedReturn = StringReplace[FortranCodeForm[transform[accSym]], accStr -> "_acc"];
                 result = sharedCode <> StringJoin[subCode] <> accLine <>
                     name <> " = " <> wrappedReturn;
-                Return[fortranFixNames[result]]
+                Return[wrapFortranLines[fortranFixNames[result]]]
             ]
         ];
         (* Standard path: definitions + return *)
@@ -118,7 +175,7 @@ FortranCode[equation_, name_:"kernel", OptionsPattern[]] :=
         returnStatement = stripQuotedNames[returnStatement, varNames];
         FunKitDebug[2, "Fortran definitions: ", definitions];
         FunKitDebug[2, "Fortran returnStatement: ", returnStatement];
-        fortranFixNames[definitions <> returnStatement]
+        wrapFortranLines[fortranFixNames[definitions <> returnStatement]]
     ];
 
 (* ::Subsection:: *)
@@ -131,42 +188,36 @@ ClearAll[MakeFortranFunction];
 
 Options[MakeFortranFunction] = {"Parameters" -> {}, "Name" -> "kernel", "Prefix" -> "", "Body" -> "", "ReturnTransform" -> Identity};
 
+fortranParameterNames[parameters_List] :=
+    Map[If[AssociationQ[#], #["Name"], ToString[#]]&, parameters];
+
+(* Whether the code uses the given parameter as a function *)
+fortranCallsQ[code_String, name_String] :=
+    StringContainsQ[code, RegularExpression["(?<![\\w$])\\Q" <> name <> "\\E\\s*\\("]];
+
 MakeFortranFunction[OptionsPattern[]] :=
     Module[
         {functionName, functionParameters, paramNames, paramDeclarations, body, varDecls, functionBody}
         ,
         functionName = OptionValue["Name"];
-        paramNames =
-            Map[
-                If[AssociationQ[#],
-                    #["Name"]
-                    ,
-                    ToString[#]
-                ]&
-                ,
-                OptionValue["Parameters"]
-            ];
+        paramNames = fortranParameterNames[OptionValue["Parameters"]];
         functionParameters = "(" <> StringRiffle[paramNames, ", "] <> ")";
-        paramDeclarations =
-            If[Length[paramNames] > 0,
-                StringJoin @ Map["double precision, intent(in) :: " <> # <> "\n"&, paramNames]
-                ,
-                ""
-            ];
         body = OptionValue["Body"];
+        paramDeclarations = StringJoin @ Map["double precision, " <> If[fortranCallsQ[body, #], "external", "intent(in)"] <> " :: " <> # <> "\n"&, paramNames];
         (* Extract optimizer variable declarations from the body *)
-        varDecls = fortranVarDeclarations[body];
+        varDecls = wrapFortranLines[fortranVarDeclarations[body]];
         (*create the body: declarations first, then executable code*)
         functionBody = StringReplace[
             "\nimplicit none\n" <> paramDeclarations <> varDecls <> body <> "\n",
             "\n\n" -> "\n"
         ];
         functionBody = IndentCode[functionBody, 1];
-        "double precision function " <> functionName <> functionParameters <> functionBody <> "end function " <> functionName
+        wrapFortranLines["double precision function " <> functionName <> functionParameters] <> functionBody <> "end function " <> functionName
     ];
 
 MakeFortranFunction[expr_, OptionsPattern[]] :=
-    Module[{newBody},
-        newBody = OptionValue["Body"] <> "\n" <> FortranCode[expr, OptionValue["Name"], "ReturnTransform" -> OptionValue["ReturnTransform"]];
+    Module[{paramNames, newBody},
+        paramNames = fortranParameterNames[OptionValue["Parameters"]];
+        newBody = OptionValue["Body"] <> "\n" <> FortranCode[realArguments[expr, MemberQ[paramNames, #]&], OptionValue["Name"], "ReturnTransform" -> OptionValue["ReturnTransform"]];
         MakeFortranFunction @@ (Evaluate @ Join[{"Body" -> newBody}, Thread[Rule @@ {#, OptionValue[MakeFortranFunction, #]}]& @ Keys[Options[MakeFortranFunction]]])
     ];

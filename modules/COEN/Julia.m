@@ -22,15 +22,18 @@ JuliaForm[expr_] :=
             ArcTan[a_, b_] :> Global`tmp$$atan2[b, a]
         }]];
         StringReplace[Fstr,
-        {a_ ~~ "(i)" -> a ~~ "[i]", a_ ~~ "(-1 + i)" -> a ~~ "[i-1]", a_ ~~ "(1 + i)" -> a ~~ "[i+1]", "**" -> "^", ".*" -> "*", ".+" -> "+", "Pi" -> "\[Pi]",
-        "Sqrt" -> "sqrt",
+        Join[
+        {a_ ~~ "(i)" -> a ~~ "[i]", a_ ~~ "(-1 + i)" -> a ~~ "[i-1]", a_ ~~ "(1 + i)" -> a ~~ "[i+1]", "**" -> "^", ".*" -> "*", ".+" -> "+"},
+        (*Only whole names are translated, not e.g. the Pi in fPi.*)
+        (WordBoundary ~~ #[[1]] ~~ WordBoundary -> #[[2]])& /@ {
+        "Pi" -> "\[Pi]", "Sqrt" -> "sqrt",
         "Log" -> "log", "Exp" -> "exp", "tmp$$exp" -> "exp", "tmp$$complex" -> "complex",
         "tmp$$fma" -> "fma", "tmp$$atan2" -> "atan",
         "Sin" -> "sin", "Cos" -> "cos", "Tan" -> "tan", "Cot" -> "cot",
         "ArcSin" -> "asin", "ArcCos" -> "acos", "ArcTan" -> "atan", "ArcCot" -> "acot",
         "Sinh" -> "sinh", "Cosh" -> "cosh",  "Tanh" -> "tanh", "Coth" -> "coth",
         "ArcSinh" -> "asinh", "ArcCosh" -> "acosh", "ArcTanh" -> "atanh", "ArcCoth" -> "acoth"
-        }]
+        }]]
     ];
 
 IndentCode[code_String, level_Integer] :=

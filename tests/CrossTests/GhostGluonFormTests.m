@@ -10,9 +10,10 @@
 
     WHY THIS TEST EXISTS
     --------------------
-    FRoute now puts the d_t R insertion on the bare loop momentum (see
+    FRoute puts the d_t R insertion on the bare loop momentum (see
     modules/AnSEL/Routing.m). For the ghost-gluon vertex that makes the gluon exchange
-    propagator carry l - p1 - p2, and FormTracer then ABORTS in ExpandLorentzStructures:
+    propagator carry l - p1 - p2, and FormTracer before 2.3.8 then ABORTS in
+    ExpandLorentzStructures:
 
         FormTracer`ExpandLorentzStructures::failedconsistencycheck:
           ... you either entered an ill-defined expression or
@@ -20,7 +21,7 @@
 
     The expression FunKit hands it is well-formed: momentum is conserved at every vertex
     and every line carries the Matsubara parity of its field (FRoute asserts both). The
-    fault is in FormTracer's Lorentz-index census, getOpenIndices (FormTracer.m:1490-1500):
+    fault is in the Lorentz-index census of these versions, getOpenIndices:
 
         getOpenIndices[expr_Times, rules] :=
             getOpenIndices[List @@ (expr //. Plus[f_, __] :> f // removeSquaredTensors), rules];
@@ -35,11 +36,12 @@
     That is why the failure is sensitive to a PURE RELABELLING of the loop momentum:
     l -> l + p1 traces fine, l -> l does not. Whether two reduced factors collide depends
     on which momenta happen to appear, i.e. on the routing -- but no routing is more
-    "correct" than another here, so this can only be fixed in FormTracer.
+    "correct" than another here, so this could only be fixed in FormTracer. FunKit
+    therefore requires 2.3.8 (modules/TRACY/FormTracerVersion.m).
 
-    This test is therefore a guard on the DEPENDENCY, not on FunKit: it pins a diagram we
-    know to be well-formed and asserts that the trace goes through. If FormTracer is
-    updated and regresses, or if a patched FormTracer is dropped, this goes red.
+    This test is a guard on the DEPENDENCY, not on FunKit: it pins a diagram we know to be
+    well-formed and asserts that the trace goes through. If a later FormTracer regresses,
+    this goes red.
 **********************************************************************************)
 
 tests = {};
@@ -122,8 +124,8 @@ If[$FORMAvailable,
         ]
     ];
 
-    (* THE REGRESSION. Trace the whole flow through FORM. This aborts against an unpatched
-       FormTracer -- see the header. *)
+    (* THE REGRESSION. Trace the whole flow through FORM. This aborts with a
+       FormTracer older than 2.3.8 -- see the header. *)
 
     AppendTo[
         tests

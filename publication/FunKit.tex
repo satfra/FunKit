@@ -325,7 +325,7 @@ With \FunKit, we aim to provide a fast, convenient and comprehensive solution fo
 To trace tensor structures, \FunKit builds on \texttt{FormTracer} and \texttt{TensorBases}, while functional derivatives and diagram comparisons are implemented in a reliable manner by using a superindex notation, making it possible to handle any given (user-specified) master equation.
 
 \FunKit also aims to be fast by automatically parallelising tasks during derivations, using a mixture of optimisation algorithms of the \FORM package and Mathematica simplifications to process the output from the tracing of tensor structures, and providing optimisation of C++, Julia and Fortran code output.
-Furthermore, both the efficient tensor tracing and the generation of highly optimised C++, Julia or Fortran code can be used independently of the analytic tools. 
+Furthermore, both the efficient tensor tracing and the generation of optimised C++, Julia or Fortran code can be used independently of the analytic tools. 
 This also allows \DoFun or \QMeS output, or otherwise derived equations, to be further processed by \FunKit. We explicitly provide compatibility layers to translate from and to the \DoFun and \QMeS Mathematica notations. In particular, this allows for an easy inclusion of \FunKit into already existing computer algebra pipelines.
 Its modular architecture and high test coverage also make \FunKit easily maintainable and expandable in the future. \FunKit is already internally being used by the fQCD collaboration and is the symbolic backend of \DiFfRG \cite{Sattler:2024ozv}.
 
@@ -490,7 +490,7 @@ If the package is already installed, import \FunKit with
 \end{mmaCell}
 %
 \FunKit's source code and examples are available under the GPLv3 licence in a GitHub repository \cite{FunKitRepo}.
-The \FunKit package has no requirements except for either a Mathematica version $\geq 11.0$ or a corresponding free WolframEngine installation.
+The \FunKit package has no requirements the user needs to take care of, except for either a Mathematica version $\geq 11.0$ or a corresponding free WolframEngine installation. All other dependencies are automatically installed by \FunKit itself.
 While Linux and macOS are fully supported, \FunKit on Windows has only partial feature support, as \FORM does not support execution on Windows systems. Tracing group structures and creating diagrammatic rules is thus unavailable by default on Windows. If the user is able to provide a working \FormTracer installation, they can set \mathem{\mmaDef{$UseFORMOnWindows}=True} before loading the package to enable all functionality.
 We recommend using \FunKit via WSL (Windows Subsystem for Linux), which always allows one to utilise the full feature~set.
 
@@ -700,7 +700,7 @@ We use the Wetterich equation \cite{Wetterich:1992yh} as a first example of how 
 	\label{eq:Wetterich}
 \end{equation}
 %
-with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT, and we assume the regulator insertion into the generating functional to be $\Phi^aR_{ab}\Phi^b$. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
+with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT, and we assume the regulator insertion into the generating functional to be $\tfrac12\Phi^aR_{ab}\Phi^b$. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
 In \FunKit, \labelcref{eq:Wetterich} can be written as the \mathem{\mmaDef{FTerm}}
 %
 
@@ -1327,8 +1327,9 @@ feynmanRulesYMGhost=\{
     -I vec[p2,v1]g FCol[c2,c3,c1],
   
   \mmaDef{Rdot}[\{A,A\},\{\{p1_,\{v1_,c1_\}\},\{p2_,\{v2_,c2_\}\}\}]:>
-    deltaAdjCol[c1,c2]transProj[p2,v1,v2]RAdot[k^2,p^2],
-  \mmaDef{Rdot}[\{cb,c\},\{\{p1_,\{c1_\}\},\{p2_,\{c2_\}\}\}]:>deltaAdjCol[c1,c2]Rcdot[k^2,p^2]
+    deltaAdjCol[c1,c2]transProj[p2,v1,v2]RAdot[k^2,sp[p1,p1]],
+  \mmaDef{Rdot}[\{cb,c\},\{\{p1_,\{c1_\}\},\{p2_,\{c2_\}\}\}]:>
+    deltaAdjCol[c1,c2]Rcdot[k^2,sp[p1,p1]]
  \};
 \end{mmaCell}
 %
@@ -1344,10 +1345,10 @@ For the tracing of the flow, we have to project the tensor structures of the dia
  ]/.\mmaDef{feynmanRulesYMGhost}//\mmaDef{FormTrace}
 \end{mmaCell}
 \begin{mmaCell}{Output}
-\{(\mmaSup{g}{2} Nc RAdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
+\{(\mmaSup{g}{2} Nc RAdot[\mmaSup{k}{2},sp[l1,l1]](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
   (\mmaSup{sp[l1,l1]}{3}(sp[l1,l1]-2sp[l1,p1]+sp[p1,p1])
    \mmaSup{ZA[\mmaSqrt{sp[l1,l1]}]}{2} Zc[\mmaSqrt{sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]}]),
- (\mmaSup{g}{2} Nc Rcdot[\mmaSup{k}{2},\mmaSup{p}{2}](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
+ (\mmaSup{g}{2} Nc Rcdot[\mmaSup{k}{2},sp[l1,l1]](\mmaSup{sp[l1,p1]}{2}-sp[l1,l1]sp[p1,p1])) /
   (\mmaSup{sp[l1,l1]}{2} \mmaSup{(sp[l1,l1]-2sp[l1,p1]+sp[p1,p1])}{2}
    ZA[\mmaSqrt{sp[l1,l1]-2sp[l1,p1]+sp[p1,p1]}] \mmaSup{Zc[\mmaSqrt{sp[l1,l1]}]}{2})\}
 \end{mmaCell}
@@ -1885,7 +1886,7 @@ The correctness of the \FunKit package is verified by an extensive test suite, c
 In comparison to \DoFun or \QMeS, \FunKit allows both for broader applications, not being restricted to particular master equations. As an example for such an application, we have also provided an example notebook deriving flows with generalised flow equations, see \Cref{tab:examples}.
 It also has a broader scope, as it culminates in either fully traced analytic expressions or code ready for use in a numerical framework. To our knowledge, no other package provides the entire pipeline depicted in \Cref{fig:workflow}.
 
-We have also described the algorithms used in \FunKit, which are optimised at every stage: parallelisation is dynamically switched on and off throughout the workflow to maximise performance, and the generated code is highly optimised for both CPU and GPU applications.
+We have also described the algorithms used in \FunKit, which are optimised at every stage: parallelisation is dynamically switched on and off throughout the workflow to maximise performance, and the generated code is optimised for both CPU and GPU applications.
 
 We demonstrated the capabilities of \FunKit using the example of Yang--Mills theory, scalar field theory, a Yukawa theory and an NJL model. As for master equations, we show DSEs, the Wetterich equation, the modified STIs and dynamically reparametrised flow equations. All these examples can be found in the \FunKit repository, see also \Cref{tab:examples}.
 
@@ -1969,7 +1970,7 @@ Similarly, for any correlation function $F$, e.g. the 1PI effective action $F=\G
 \begin{align}
 	\frac{\delta }{\delta \Phi^a} F_{bc\ldots} = F_{abc\ldots}
 	\,,\qquad
-	\frac{\delta }{\delta \Phi_a} F_{bc\ldots} = F^{a}_{\phantom{a}bc\ldots}
+	\frac{\delta }{\delta \Phi_a} F_{bc\ldots} = \gamma^{aa'}\frac{\delta }{\delta \Phi^{a'}} F_{bc\ldots} = F^{a}_{\phantom{a}bc\ldots}
 	\,.
 \end{align}
 %
@@ -2396,7 +2397,7 @@ make test-single FILE=FEDeriK/FunctionalDTests.m
 \end{lstlisting}
 %
 In addition to unit tests, we also verify that \FunKit produces the same diagrams (and signs) as \QMeS and \DoFun. 
-Exhaustive tests are run for one- to four-point functions (using both fRG and DSE master equations) in the case of a purely scalar, a Yukawa theory, and a Yang--Mills theory, see \texttt{tests/CrossTests/}.
+\FunKit runs tests for two- to four-point functions (using both fRG and DSE master equations) in the case of a purely scalar, a Yukawa theory, and a Yang--Mills theory, see \texttt{tests/CrossTests/}.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

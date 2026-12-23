@@ -265,3 +265,84 @@ AppendTo[tests, VerificationTest[
 (* MakeFortranFunction forwards the option *)
 funBodyRT = MakeFortranFunction[exprRT, "Name" -> "fun3", "Body" -> "double precision :: a\na = inp", "Parameters" -> {"inp"}, "ReturnTransform" -> Function[v, Global`myWrap[v]]];
 AppendTo[tests, VerificationTest[StringContainsQ[funBodyRT, "myWrap("], True, TestID -> "MakeFortranFunction forwards ReturnTransform"]];
+
+(**********************************************************************************
+    Kernels as used in applications: dressing functions, constants, long lines.
+    Each kernel is compiled as strict Fortran 2018 with the standard line length, and
+    its value is compared with Mathematica.
+**********************************************************************************)
+
+ClearAll[x, y, l1, cos1, p, k, g, mPi, fPi, ZA, Zc, RAdot];
+
+dressingRules = {ZA[q_] :> 1 + q^2 / (1 + q), Zc[q_] :> 2 + 1 / (1 + q), RAdot[a_, b_] :> a Exp[-b / a]};
+
+dressingsFortran = "
+double precision function ZA(q)
+  double precision, intent(in) :: q
+  ZA = 1 + q**2/(1 + q)
+end function ZA
+double precision function Zc(q)
+  double precision, intent(in) :: q
+  Zc = 2 + 1/(1 + q)
+end function Zc
+double precision function RAdot(a, b)
+  double precision, intent(in) :: a, b
+  RAdot = a*exp(-b/a)
+end function RAdot
+";
+
+(* Relative difference between the compiled kernel and Mathematica; $Failed if it does not compile. *)
+
+fortranDeviation[expr_, values_List, functions_List : {}] :=
+    Module[{args, code, base, compile, result, expected},
+        args = Join[values[[All, 1]], functions];
+        code = StringJoin[
+            MakeFortranFunction[expr, "Name" -> "kern", "Parameters" -> ToString /@ args],
+            dressingsFortran,
+            "program main\n  implicit none\n",
+            StringJoin["  double precision, external :: " <> # <> "\n"& /@ Prepend[ToString /@ functions, "kern"]],
+            "  write(*,'(ES25.16E3)') kern(",
+            StringRiffle[Join[ToString[CForm[N[#]]] <> "d0"& /@ values[[All, 2]], ToString /@ functions], ", &\n    "],
+            ")\nend program main\n"
+        ];
+        base = FileNameJoin[{$TemporaryDirectory, "FunKitFortranKernel" <> ToString[$ProcessID]}];
+        Export[base <> ".f90", code, "Text"];
+        compile = RunProcess[{"gfortran", "-std=f2018", "-ffree-line-length-132", "-o", base, base <> ".f90"}];
+        result = If[compile["ExitCode"] === 0, ToExpression[StringReplace[StringTrim[RunProcess[{base}, "StandardOutput"]], "E" -> "*^"]], $Failed];
+        DeleteFile[Select[{base, base <> ".f90"}, FileExistsQ]];
+        expected = N[expr /. dressingRules /. values, 20];
+        If[result === $Failed, $Failed, Abs[result / expected - 1]]
+    ];
+
+ghostKernel = g^2 Nc p^2 (cos1^2 - 1) (RAdot[k^2, l1^2] / (l1^4 (l1^2 - 2 cos1 l1 p + p^2) ZA[l1]^2 Zc[Sqrt[l1^2 - 2 cos1 l1 p + p^2]]) + RAdot[k^2, l1^2] ZA[Sqrt[2 (l1^2 - cos1 l1 p + p^2) / 3]] / (l1^2 (l1^2 - 2 cos1 l1 p + p^2)^2 Zc[l1]^2));
+
+ghostValues = {l1 -> 13/10, cos1 -> 3/10, p -> 7/10, k -> 9/10, g -> 11/10, Nc -> 3};
+
+xyValues = {x -> 6/5, y -> 7/10};
+
+longPolynomial = Sum[Mod[7 i + 3 j + 5 m, 11] l1^i p^j k^m cos1^Mod[i + m, 3] / (i + j + 1), {i, 0, 5}, {j, 0, 5}, {m, 0, 3}];
+
+If[hasFortran,
+    AppendTo[tests, VerificationTest[fortranDeviation[ghostKernel, ghostValues, {ZA, Zc, RAdot}] < 10^-13, True, TestID -> "Fortran kernel with dressing functions"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[x ZA[1] + y Zc[0], xyValues, {ZA, Zc}] < 10^-13, True, TestID -> "Fortran dressing functions at integer arguments"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[Sqrt[6] x + y / Sqrt[2] + 5^(1/3) y + x Log[2] + Max[1, x] + E y + E^2, xyValues] < 10^-13, True, TestID -> "Fortran functions of integers"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[0.1 x + 0.7 y^2 + x^(1/3) + 1.3*^-3 x y + 2 / 3 Sqrt[2 / 3], xyValues] < 10^-13, True, TestID -> "Fortran constants have double precision"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[123456789012 x + 98765432109 y / 7 + x y / 12345678901, xyValues] < 10^-13, True, TestID -> "Fortran integers beyond 32 bits"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[mPi^2 / fPi^2 + Pi mPi, {mPi -> 7/50, fPi -> 93/1000}] < 10^-13, True, TestID -> "Fortran names containing Pi"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[Cot[x] + Coth[y] + Sec[x] + Csc[y] + Sech[x] + Csch[y] + ArcCot[x] + ArcCoth[x] + ArcSec[x] + ArcCsc[x] + ArcSech[y] + ArcCsch[y] + Abs[y - x], xyValues] < 10^-13, True, TestID -> "Fortran functions without an intrinsic"]];
+    AppendTo[tests, VerificationTest[fortranDeviation[longPolynomial, ghostValues[[;; 4]]] < 10^-13, True, TestID -> "Fortran kernel with long statements"]];
+];
+
+AppendTo[tests, VerificationTest[
+    StringCases[MakeFortranFunction[ghostKernel, "Parameters" -> {"l1", "cos1", "p", "k", "g", "Nc", "ZA", "Zc", "RAdot"}], "external :: " ~~ name : WordCharacter.. :> name],
+    {"ZA", "Zc", "RAdot"},
+    TestID -> "Fortran parameters used as functions are declared external"
+]];
+
+AppendTo[tests, VerificationTest[
+    Max[StringLength /@ StringSplit[MakeFortranFunction[longPolynomial, "Parameters" -> Table["aLongParameterName" <> ToString[i], {i, 20}]], "\n"]] <= 132,
+    True,
+    TestID -> "Fortran lines respect the standard line length"
+]];
+
+AppendTo[tests, VerificationTest[FortranCodeForm[(2 - I / 3) x], "x*cmplx(2,-0.3333333333333333d0,kind(1.0d0))", TestID -> "Fortran complex constants have double precision"]];

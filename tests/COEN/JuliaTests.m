@@ -162,3 +162,9 @@ AppendTo[tests, VerificationTest[
 (* MakeJuliaFunction forwards the option *)
 funBodyRT = MakeJuliaFunction[exprRT, "Name" -> "fun", "Body" -> "a = in", "Parameters" -> {"in"}, "ReturnTransform" -> Function[v, Global`myWrap[v]]];
 AppendTo[tests, VerificationTest[StringContainsQ[funBodyRT, "myWrap("], True, TestID -> "MakeJuliaFunction forwards ReturnTransform"]];
+
+(* Names are only translated as a whole: fPi and SinW are not Pi and Sin. *)
+
+ClearAll[x, fPi, SinW];
+AppendTo[tests, VerificationTest[JuliaForm[fPi + Pi x], "fPi + \[Pi]*x", TestID -> "Julia names containing Pi"]];
+AppendTo[tests, VerificationTest[JuliaForm[SinW + Sin[x]], "SinW + sin(x)", TestID -> "Julia names containing a function name"]];

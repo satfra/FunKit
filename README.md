@@ -101,21 +101,17 @@ You can of course define arbitrary master equations besides the pre-defined `Wet
 
 ## The C++ backend
 
-For large derivations, `FunKit` ships a C++ engine (`cpplib/`, module **CoBra**) that runs the whole `FTakeDerivatives // FTruncate // FSimplify` pipeline in a single, highly optimized external process. **It is on by default**: the first pipeline call of a session activates it, compiling the engine once with CMake and running its test suite (later sessions re-use the build). If the toolchain is missing or the build fails, `FunKit` warns once and uses the pure-Mathematica implementation instead.
+For large derivations, `FunKit` ships a C++ engine (`cpplib/`, module **CoBra**) that runs the whole `FTakeDerivatives // FTruncate // FSimplify` pipeline in a single, highly optimized external process, which is on by default. The first pipeline call of a session activates it, compiling the engine once with CMake and running its test suite (later sessions re-use the build). If the toolchain is missing or the build fails, `FunKit` warns once and uses the pure-Mathematica implementation instead.
 
-Requirements: CMake ≥ 3.20, a C++20 compiler with OpenMP (plus network access on the first build to fetch the test framework). `FSetBackendCpp[]` runs the activation explicitly — useful to control the build (`"Rebuild"`, `"RunTests"`, `"Jobs"` options) or to see why an automatic activation failed.
+Requirements: CMake ≥ 3.20, a C++20 compiler with OpenMP (plus network access on the first build to fetch the test framework).
 
-With the backend active, `FTakeDerivatives` returns a lightweight *deferred handle* instead of the (potentially huge) intermediate expression; passing it to `FTruncate`, `FSimplify` or `FEvaluate` runs **one fused C++ call** — derivatives, truncation and simplification together, so the untruncated intermediate never materializes:
+With the backend active, `FTakeDerivatives` returns a lightweight deferred handle instead of the (potentially very large) intermediate expression; passing it to `FTruncate`, `FSimplify` or `FEvaluate` runs one fused C++ call, i.e. derivatives, truncation and simplification together, so the untruncated intermediate never materializes:
 
 ```Mathematica
 FSetGlobalSetup[setup];
 flow = WetterichEquation // FTakeDerivatives[#, {Phi[i1], Phi[i2]}]& // FTruncate
 (* identical in shape and (exact, rational) coefficients to the pure-Mathematica result *)
 ```
-
-`FMakeDSE` and further derivatives of DSEs route through the engine automatically. Results are cached on disk keyed by their full input (see `FClearCppCache`, `FSetCppCacheDirectory`).
-
-The backend covers the standard object types (including `Phidot`-style objects with pinned legs), source fields, and index-free symbolic prefactors — couplings, `Z`-factors and `I` are stripped per term, run through the engine per group, and re-attached exactly. Input the engine genuinely cannot represent (custom `FAddFDRule` rules, routed/explicit indices, index-dependent coefficients) issues a `FunKit::cppFallback` warning and runs through the Mathematica implementation — results are always produced, and never silently different. Opt out globally with `FSetBackendMathematica[]` or per call via the `"Backend" -> "Mathematica"` option. `FExportCppInput` and `FExportToml` write stand-alone input files for the `funkit` executable (see `cpplib/README.md`).
 
 ## Examples
 
@@ -185,8 +181,8 @@ To the end of deriving flow equations, other useful software already exists, in 
 - [![DoFun](https://img.shields.io/badge/DoFun-7a5fb0?style=for-the-badge&logo=github)](https://github.com/markusqh/DoFun) for the same tasks.
 
 `FunKit` depends on, and builds upon
--  [![FormTracer](https://img.shields.io/badge/FormTracer-4e94cb?style=for-the-badge&logo=github)](https://github.com/FormTracer/FormTracer) to perform traces over group indices in the derived functional equations,
--  [![TensorBases](https://img.shields.io/badge/TensorBases-bb1a1a?style=for-the-badge&logo=github)](https://github.com/satfra/TensorBases) to handle tensor bases and projections. **Version 1.3.0 or newer is required** — from 1.3.0 on, `TBMakePropagator` expands the inverse propagator with all momenta incoming, which is the convention `FMakeDiagrammaticRules` assumes. Older versions return every momentum-odd propagator dressing, such as the quark's $p\!\!\!/$ dressing, with the wrong sign.
+-  [![FormTracer](https://img.shields.io/badge/FormTracer-4e94cb?style=for-the-badge&logo=github)](https://github.com/FormTracer/FormTracer) to perform traces over group indices in the derived functional equations. **Version 2.3.8 or newer is required.**
+-  [![TensorBases](https://img.shields.io/badge/TensorBases-bb1a1a?style=for-the-badge&logo=github)](https://github.com/satfra/TensorBases) to handle tensor bases and projections. **Version 1.3.0 or newer is required.**
 
 These two packages are automatically installed when you import `FunKit` for the first time in a Mathematica notebook or session.
 

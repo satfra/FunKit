@@ -123,6 +123,10 @@ If[ModuleLoaded[FEDeriK] =!= True,
     Abort[];
 ];
 
+Get[$FunKitDirectory <> "modules/TRACY/FormTracerVersion.m"];
+
+checkFormTracerVersion[];
+
 ModuleLoaded[TRACY] = True;
 
 (* ::Section:: *)

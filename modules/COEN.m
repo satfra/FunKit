@@ -77,6 +77,7 @@ MakeFortranFunction::usage = "MakeFortranFunction[\"Name\"->name, \"Parameters\"
 MakeFortranFunction[expr, \"Name\"->name, \"Parameters\"->paramList, \"Body\"->body, ...]
 Generates a Fortran function definition based on specified options.
 The second form additionally generates Fortran code for the given expression.
+Parameters are double precision numbers. Those which are used as functions, e.g. dressings, are declared as double precision, external.
 See Options[MakeFortranFunction] for available settings.";
 
 CppForm::usage = "CppForm[expr, opts]
