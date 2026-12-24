@@ -27,8 +27,9 @@ FTakeDerivatives[setup, expr, derivativeList, \"Symmetries\" -> symmetries] allo
 The derivativeList should be a list of field expressions like {A[i1], A[i2]}.";
 
 FAddFDRule::usage = "FAddFDRule[object, wrt, result]
-Adds a custom functional derivative rule to be used when taking derivatives with FunctionalD.
-TODO";
+Adds a custom rule for the functional derivative of object with respect to wrt.
+Both object and wrt are patterns, e.g. FAddFDRule[customFunc[x_], Phi[y_], customResult[y, x]].
+Custom rules take precedence over the built-in ones. They are not supported by the C++ backend, so FunKit uses the Mathematica implementation as long as any are defined.";
 
 FClearFDRules::usage = "FClearFDRules[]
 Clears all custom functional derivative rules added with FAddFDRule.";

@@ -7,6 +7,7 @@
       FClearFDRules              -- Clears all user-defined derivative rules
 
     Internal:
+      hasUserRuleQ               -- Tests if a user-defined rule applies to a derivative
       SymmetricDerivative        -- Computes symmetric derivative with metric factors
                                     (used by FunctionalD with explicit indices)
 
@@ -35,6 +36,11 @@ FClearFDRules[] :=
     Module[{},
         $userRules = {};
     ];
+
+(*Is there a user-defined rule for the derivative of obj w.r.t. wrt?*)
+
+hasUserRuleQ[obj_, wrt_] :=
+    AnyTrue[$userRules, MatchQ[{obj, wrt}, #[[{1, 2}]]]&];
 
 FunctionalD::malformed = "Cannot take a derivative of `1`. Expression is either malformed or this is a bug.";
 
@@ -73,7 +79,7 @@ FunctionalD[setup_, expr_, v : (f_[_] | {f_[_], _Integer}).., OptionsPattern[]] 
         nonConst = DeleteDuplicates @ Sort @ Join[{f, Power, AnyField}, $CorrelationFunctions];
         (*First, do apply all user-defined rules, these take precedence*)
         Do[
-            If[MemberQ[rule, f, Infinity],
+            If[MatchQ[rule[[2]], _f],
                 f /: D[rule[[1]], rule[[2]], NonConstants -> nonConst] := Evaluate[rule[[3]]]
             ]
             ,
@@ -185,7 +191,7 @@ FunctionalD[setup_, expr_, v : (f_[_, __] | {f_[_, __], _Integer}).., OptionsPat
         nonConst = DeleteDuplicates @ Sort @ ({f, Power} \[Union] $CorrelationFunctions);
         (*Apply user-defined rules*)
         Do[
-            If[MemberQ[rule, f, Infinity],
+            If[MatchQ[rule[[2]], _f],
                 f /: D[rule[[1]], rule[[2]], NonConstants -> nonConst] := Evaluate[rule[[3]]]
             ]
             ,
@@ -286,6 +292,11 @@ FunctionalD[setup_, FEx[___], v : (f_[__] | {f_[__], _Integer}).., OptionsPatter
    Replaces FunctionalD + InheritedBlock + D[...] for the common cases.
    Falls back to FunctionalD for user rules or exotic expressions.
 **********************************************************************************)
+
+(*User-defined rules take precedence: Fall back to FunctionalD*)
+
+functionalDeriv[setup_, factor_, dF_] /; hasUserRuleQ[factor, dF] :=
+    FunctionalD[setup, factor, dF];
 
 (*functional derivative w.r.t. multi-index field: Fall back to FunctionalD*)
 

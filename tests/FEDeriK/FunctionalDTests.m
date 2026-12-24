@@ -58,23 +58,72 @@ AppendTo[tests, VerificationTest[CheckAbort[FunKit`Private`FunctionalD[testSetup
     User-Defined Rules Tests
 **********************************************************************************)
 
-(* Clear any existing user rules *)
+(* Each test starts without rules and leaves none behind. *)
 
-FClearFDRules[];
+SetAttributes[withFDRules, HoldAll];
 
-(* Add a custom rule *)
+withFDRules[rules_, expr_] :=
+    Module[{result},
+        FClearFDRules[];
+        rules;
+        result = expr;
+        FClearFDRules[];
+        result
+    ];
 
-FAddFDRule[customFunc[x_], Phi[y_], customResult];
+resolveDerivative[term___] :=
+    Quiet[FResolveDerivatives[testSetup, FEx[FTerm[term]]], FunKit::cppFallback];
 
-(* Test custom rule application *)
+AppendTo[tests, VerificationTest[
+    withFDRules[
+        FAddFDRule[customFunc[x_], Phi[y_], customResult[y, x]],
+        {
+            FunKit`Private`FunctionalD[testSetup, customFunc[i], Phi[j]],
+            resolveDerivative[FDOp[Phi[j]], customFunc[i]]
+        }
+    ],
+    {customResult[j, i], FEx[FTerm[customResult[j, i]]]},
+    TestID -> "Custom derivative rule: field appears only as head"
+]];
 
-customResult = FunKit`Private`FunctionalD[testSetup, customFunc[i], Phi[j]];
+AppendTo[tests, VerificationTest[
+    withFDRules[
+        FAddFDRule[myObj[{Phi, Phi}, {i_, j_}], Phi[k_], customResult[{k, i, j}]],
+        resolveDerivative[FDOp[Phi[c]], myObj[{Phi, Phi}, {a, b}]]
+    ],
+    FEx[FTerm[customResult[{c, a, b}]]],
+    TestID -> "Custom derivative rule: object with field indices"
+]];
 
-AppendTo[tests, VerificationTest[customResult, customResult, TestID -> "Custom functional derivative rule"]];
+AppendTo[tests, VerificationTest[
+    withFDRules[
+        FAddFDRule[customSymbol, Phi[y_], customResult[y]],
+        resolveDerivative[FDOp[Phi[j]], customSymbol]
+    ],
+    FEx[FTerm[customResult[j]]],
+    TestID -> "Custom derivative rule: object without arguments"
+]];
 
-(* Clean up user rules *)
+AppendTo[tests, VerificationTest[
+    withFDRules[
+        FAddFDRule[GammaN[{Phi, Phi}, {i_, j_}], Phi[k_], customResult[k, i, j]],
+        {
+            resolveDerivative[FDOp[Phi[c]], GammaN[{Phi, Phi}, {a, b}]],
+            FreeQ[resolveDerivative[FDOp[Phi[d]], GammaN[{Phi, Phi, Phi}, {a, b, c}]], customResult]
+        }
+    ],
+    {FEx[FTerm[customResult[c, a, b]]], True},
+    TestID -> "Custom derivative rule: takes precedence over the built-in rule"
+]];
 
-FClearFDRules[];
+AppendTo[tests, VerificationTest[
+    withFDRules[
+        FAddFDRule[customFunc[Phi], Psi[y_], customResult[y]],
+        {resolveDerivative[FDOp[Phi[j]], Phi[i]], resolveDerivative[FDOp[Psi[j]], customFunc[Phi]]}
+    ],
+    {resolveDerivative[FDOp[Phi[j]], Phi[i]], FEx[FTerm[customResult[j]]]},
+    TestID -> "Custom derivative rule: only used for the field it was defined for"
+]];
 
 (**********************************************************************************
     SymmetricDerivative Tests

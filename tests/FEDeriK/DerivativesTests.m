@@ -193,14 +193,13 @@ AppendTo[
 ];
 
 (**********************************************************************************
-    Multi-index FDOp (user-registered correlation function — 3PI scenario)
+    Multi-index FDOp (user-registered correlation function — nPI scenario)
     Regression: G appearing as a field, nested-list indices.
 **********************************************************************************)
 
 FAddCorrelationFunction[G];
 
-(* The 3PI case from examples/ScalarTheory.nb: differentiating
-   S[{Phi,Phi},{i,j}] G[{Phi,Phi},{-i,-j}] w.r.t. G[{Phi,Phi},{g,h}].
+(* Differentiating S[{Phi,Phi},{i,j}] G[{Phi,Phi},{-i,-j}] w.r.t. G[{Phi,Phi},{g,h}].
    Result must be a well-formed FEx with no FDOp left, no G-as-field,
    no nested-list indices. *)
 
@@ -220,66 +219,41 @@ AppendTo[
         ,
         True
         ,
-        TestID -> "FResolveFDOp 3PI: derivative w.r.t. G is well-formed"
+        TestID -> "FResolveFDOp nPI: derivative w.r.t. G is well-formed"
     ]
 ];
 
-(* Nested FDOp[G[...]] is one of the inputs the C++ engine cannot represent, so under that
-   backend these two emit FunKit::cppFallback and run through the Mathematica implementation.
-   That is the intended behaviour and the result is the same either way, but the message would
-   otherwise put the test in TestReport's "failed with messages" bucket. *)
-
-(* Derivative through the entropy term Log[FTerm[G[...]]]. The chain rule
-   in FunctionalD inserts an inner FDOp; FResolveDerivatives should
-   fully resolve it. *)
+(* The gap equation of examples/ScalarTheory.nb. In the symmetric phase, the 2PI effective
+   action is, up to two loops,
+     Gamma = -1/2 Tr ln G + 1/2 S_ij G^ij + 1/8 S_ijkl G^ij G^kl ,
+   so that dGamma/dG = 0 gives G^-1_gh = S_gh + 1/2 S_ghkl G^kl.
+   The C++ engine does not support user-defined rules, so FunKit falls back to Mathematica. *)
 
 AppendTo[
     tests
     ,
     VerificationTest[
-        Module[{res = Quiet[FResolveDerivatives[scalarSetup, FEx[FTerm[FDOp[G[{Phi, Phi}, {g, h}]], -1/2, Log[FTerm[G[{Phi, Phi}, {i, -i}]]]]]], FunKit::cppFallback]},
-            Head[res] === FEx
-                && FreeQ[res, FDOp, Infinity]
-                && FreeQ[res, G[{___, G, ___}, _], Infinity]
-                && FreeQ[res, _[_, {___, _List, ___}], Infinity]
-                && FreeQ[res, FunKit`Private`ReduceGamma, Infinity]
-        ]
-        ,
-        True
-        ,
-        TestID -> "FResolveDerivatives 3PI: derivative through Log[FTerm[G]]"
-    ]
-];
-
-(* The full ScalarTheory.nb 3PI scenario: differentiate the combined
-   entropy + interaction Gamma w.r.t. G, fully resolved via
-   FResolveDerivatives. Result must be a well-formed FEx with no
-   leftover ReduceGamma / FDOp / G-as-field / nested-list-index. *)
-
-AppendTo[
-    tests
-    ,
-    VerificationTest[
-        Module[{Gamma3PIInteraction, res},
-            Gamma3PIInteraction = FEx[
-                FTerm[-(1/2), Log[FTerm[G[{Phi, Phi}, {i, -i}]]]],
-                FTerm[S[{Phi, Phi}, {i, j}], G[{Phi, Phi}, {-i, -j}]]
+        Module[{action, gapEquation},
+            FAddCorrelationFunction[Ginv];
+            FClearFDRules[];
+            FAddFDRule[TrLog[G], G[{f1_, f2_}, {i1_, i2_}], Ginv[{f2, f1}, {-i2, -i1}]];
+            action = FEx[
+                FTerm[-1/2, TrLog[G]],
+                FTerm[1/2, S[{Phi, Phi}, {-i, -j}], G[{Phi, Phi}, {i, j}]],
+                FTerm[1/8, S[{Phi, Phi, Phi, Phi}, {-i, -j, -k, -l}], G[{Phi, Phi}, {i, j}], G[{Phi, Phi}, {k, l}]]
             ];
-            res = Quiet[
-                FResolveDerivatives[scalarSetup,
-                    FEx[FTerm[FDOp[G[{Phi, Phi}, {g, h}]]]] ** Gamma3PIInteraction],
-                FunKit::cppFallback];
-            Head[res] === FEx
-                && FreeQ[res, FDOp, Infinity]
-                && FreeQ[res, G[{___, G, ___}, _], Infinity]
-                && FreeQ[res, _[_, {___, _List, ___}], Infinity]
-                && FreeQ[res, FunKit`Private`ReduceGamma, Infinity]
-                && FreeQ[res, FunKit`Private`ReduceIndices, Infinity]
+            gapEquation = Quiet[FResolveDerivatives[scalarSetup, FEx[FTerm[FDOp[G[{Phi, Phi}, {g, h}]]]] ** action], FunKit::cppFallback];
+            FClearFDRules[];
+            Total[List @@ gapEquation /. {
+                FTerm[c_, Ginv[{Phi, Phi}, {-g, -h} | {-h, -g}]] :> c inverse,
+                FTerm[c_, S[{Phi, Phi}, {-g, -h} | {-h, -g}]] :> c twoPoint,
+                FTerm[c_, S[{Phi, Phi, Phi, Phi}, legs_], G[{Phi, Phi}, {a_, b_}]] /; Sort[legs] === Sort[{-g, -h, -a, -b}] :> c tadpole
+            }]
         ]
         ,
-        True
+        -inverse/2 + twoPoint/2 + tadpole/4
         ,
-        TestID -> "FResolveDerivatives 3PI: full ScalarTheory.nb scenario"
+        TestID -> "FResolveDerivatives 2PI: gap equation of the scalar theory"
     ]
 ];
 
