@@ -492,7 +492,12 @@ RenewFormatDefinitions[] :=
                 replNames = Join[Thread[$availableLoopMomenta -> Table[Subscript[Symbol[$loopMomentumName], idx], {idx, 1, Length[$availableLoopMomenta]}]], Thread[$availableLoopMomentaf -> Table[Subsuperscript[Symbol[$loopMomentumName], idx, "(f)"], {idx, 1, Length[$availableLoopMomentaf]}]]];
                 prefix = StringJoin[Map["\\int_{" <> ToString[TeXForm[#]] <> "}"&, integrals //. replNames]];
                 postfix = "";
-                {fac, body} = SplitPrefactor[$Setup, FTerm[a]];
+                {fac, body} =
+                    If[functionBeforeFDOpQ[FTerm[a]],
+                        {1, FTerm[a]}
+                        ,
+                        SplitPrefactor[$Setup, FTerm[a]]
+                    ];
                 body = List @@ body;
                 If[MemberQ[fac, _?Negative, {0, 1}],
                     If[fac === -1,
@@ -501,11 +506,11 @@ RenewFormatDefinitions[] :=
                         ,
                         prefix = prefix <> "\\left(";
                         postfix = "\\right)" <> postfix;
-                        body = Join[{fac}, body];
+                        body = JoinPrefactor[{fac}, body];
                     ]
                     ,
                     If[fac =!= 1,
-                        body = Join[{fac}, body]
+                        body = JoinPrefactor[{fac}, body]
                     ]
                 ];
                 body = body //. replNames;

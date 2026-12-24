@@ -131,10 +131,14 @@ If[$FORMAvailable,
         tests
         ,
         VerificationTest[
-            Module[{projector, traceExpr, result},
+            Module[{projector, traceExpr, result, cacheDirectory = CreateDirectory[]},
                 projector = FTerm[TBGetProjector["Acbc", 1, {i1, i2, i3} /. ghostGluonFlow["1-Loop"]["ExternalIndices"]]];
                 traceExpr = projector ** (ghostGluonFlow["1-Loop"]["Expression"] /. FMakeDiagrammaticRules[]);
+                (* An empty cache: a result of an earlier run would skip the trace *)
+                FSetCacheDirectory[cacheDirectory];
                 result = CheckAbort[FormTrace["GhostGluonRegression", traceExpr], "AbortTriggered"];
+                FSetCacheDirectory[];
+                DeleteDirectory[cacheDirectory, DeleteContents -> True];
                 result =!= "AbortTriggered" && result =!= $Failed && FreeQ[result, _String]
             ]
             ,

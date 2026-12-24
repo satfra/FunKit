@@ -23,6 +23,8 @@
       $standardFORMmomentumRules -- Current FORM momentum expansion rules
 **********************************************************************************)
 
+FormTracer`FormTrace::cachedResult = "Warning: the cache `1` has been used to retrieve a result. If the input expression has changed, the result may be invalid.";
+
 FormTracer`FormTrace::invalidResult = "FORM tracing returned an invalid result containing `1`. The result will not be cached.";
 
 FormTracer`FormTrace::formOutputMissing = "FORM produced no output at `1` (kernel `2`). The FORM run likely failed; check that FormTracer is fully initialised on this kernel.";
@@ -41,7 +43,11 @@ validateTraceResult[result_] :=
    $DistributedContexts drops the default "Global`" entry, so without this they
    never reach parallel subkernels and FORM tracing of any FEx/FTerm with
    Lorentz/group content silently produces $Failed there. *)
-If[Head[$DistributedContexts] =!= List, $DistributedContexts = {}];
+
+If[Head[$DistributedContexts] =!= List,
+    $DistributedContexts = {}
+];
+
 $DistributedContexts = $DistributedContexts \[Union] {"Global`"};
 
 (* Subkernels have their own $Context, $ContextPath and $Assumptions (Global`, {System`,
@@ -49,9 +55,12 @@ $DistributedContexts = $DistributedContexts \[Union] {"Global`"};
    resolve them in the wrong contexts, and it would simplify without the caller's assumptions.
    inCallerEnvironment[f] runs f under the contexts and $Assumptions of the kernel that calls
    inCallerEnvironment. *)
+
 inCallerEnvironment[f_] :=
     With[{context = $Context, contextPath = $ContextPath, assumptions = $Assumptions},
-        Block[{$Context = context, $ContextPath = contextPath, $Assumptions = assumptions}, f[##]]&
+        Block[{$Context = context, $ContextPath = contextPath, $Assumptions = assumptions},
+            f[##]
+        ]&
     ];
 
 Unprotect[FEx, FTerm, FormTracer`FormTrace];
@@ -78,6 +87,7 @@ FTerm /: FormTracer`FormTrace[file_String, FTerm[a__], preReplRules_ : {}, postR
     Module[{expr, origVars, tmpfileName, import, repl, formReps, result},
         If[FileExistsQ[file],
             FunKitDebug[1, "Result already exists, importing from file\n  " <> file];
+            Message[FormTracer`FormTrace::cachedResult, file];
             result = Import[file];
             Return[result]
         ];

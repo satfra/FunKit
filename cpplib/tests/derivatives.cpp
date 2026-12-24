@@ -56,3 +56,48 @@ TEST_CASE("propagator derivative picks indices that are fresh in magnitude", "[d
   REQUIRE(counts[4] == 1);
   REQUIRE(counts[5] == 1);
 }
+
+TEST_CASE("derivative of fields with a lower index", "[derivative][indices]")
+{
+  namespace ObjectType = FunKit::ObjectType;
+
+  // phi_1 phi^1 -> gamma_{31} phi^1 + phi_1 gamma_3^1
+  auto [scalar_setup, scalar_feq] = FunKit::parse(BOILERPLATE_DIR + "scalar.toml");
+  const auto phi = scalar_setup.field_to_idx("phi");
+  FunKit::FTerm term;
+  term.push_back({ObjectType::FDOp, {{phi, 3}}});
+  term.push_back({ObjectType::Field, {{phi, -1}}});
+  term.push_back({ObjectType::Field, {{phi, 1}}});
+
+  const FunKit::FEq result = FunKit::resolve_fdop(scalar_setup, term);
+  REQUIRE(result.size() == 2);
+  REQUIRE(result[0][0].type == ObjectType::gamma);
+  REQUIRE(result[0][0].legs[0].second == -3);
+  REQUIRE(result[0][0].legs[1].second == -1);
+  REQUIRE(result[1][1].type == ObjectType::gamma);
+  REQUIRE(result[1][1].legs[1].second == 1);
+
+  // For a field with a partner, the lower index is refused
+  auto [yukawa_setup, yukawa_feq] = FunKit::parse(BOILERPLATE_DIR + "yukawa.toml");
+  const auto psi = yukawa_setup.field_to_idx("psi");
+  FunKit::FTerm fermion_term;
+  fermion_term.push_back({ObjectType::FDOp, {{psi, 3}}});
+  fermion_term.push_back({ObjectType::Field, {{psi, -1}}});
+  REQUIRE_THROWS_AS(FunKit::functionalD(yukawa_setup, fermion_term, 0), FunKit::Exc::UpperIndex);
+}
+
+TEST_CASE("derivative with respect to a different field vanishes", "[derivative]")
+{
+  namespace ObjectType = FunKit::ObjectType;
+
+  // d/dpsibar^3 (psi^1 psibar^2) = - psi^1 gamma_3^2, without a term for d psi / d psibar
+  auto [setup, feq] = FunKit::parse(BOILERPLATE_DIR + "yukawa.toml");
+  const auto psi = setup.field_to_idx("psi");
+  const auto psibar = setup.field_to_idx("psibar");
+  FunKit::FTerm term;
+  term.push_back({ObjectType::FDOp, {{psibar, 3}}});
+  term.push_back({ObjectType::Field, {{psi, 1}}});
+  term.push_back({ObjectType::Field, {{psibar, 2}}});
+
+  REQUIRE(FunKit::functionalD(setup, term, 0).empty());
+}

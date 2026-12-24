@@ -36,6 +36,7 @@ namespace FunKit
 
     // ====================================================================================================
     // If it's a propagator: d/dPhi^f G^ba = (-1)(-1)^{bf}(-1)^{dd}G^{bc}GammaN_{cfd}G^{da}
+    // The same holds for lower b and a, as the metric is even.
     // ====================================================================================================
     if (obj.type == ObjectType::Propagator) {
       // We need b,a,f and fresh indices c/d
@@ -46,8 +47,8 @@ namespace FunKit
       const auto d = fresh_sidx(term, f, c);
 
       // Sanity checks
-      assert_upper_index(b);
-      assert_upper_index(a);
+      assert_index(b);
+      assert_index(a);
       assert_index(f);
 
       if (setup.in_deriv_trunc) {
@@ -83,7 +84,7 @@ namespace FunKit
       result.insert(result.end(), term.begin() + fdop_idx + 2, term.end()); // suffix
     }
     // ====================================================================================================
-    // It's a field: d/dPhi^a Phi^b -> gamma_{a}^{b}
+    // It's a field: d/dPhi^a Phi^b -> gamma_{a}^{b}, and d/dPhi^a Phi_b -> gamma_{ab}
     // ====================================================================================================
     else if (obj.type == ObjectType::Field) {
       const auto a = fdop.legs[0];
@@ -91,14 +92,19 @@ namespace FunKit
 
       // Sanity checks
       assert_index(a);
-      assert_upper_index(b);
+      assert_index(b);
+      // Lowering the index of a field with a partner exchanges the two, which the field name on the leg does not show
+      if (b.first == AnyField || setup.has_partner(b.first)) assert_upper_index(b);
+
+      // The derivative with respect to a different field vanishes
+      if (a.first != AnyField && b.first != AnyField && setup.gamma(-a, b) == 0) return FTerm::zero();
 
       // Preallocate the right size
       result.reserve(term.size() - 2 + 1);
 
       // Construct the new elements
       result.insert(result.end(), term.begin(), term.begin() + fdop_idx);   // prefix
-      result.push_back({ObjectType::gamma, {-a, b}});                       // gamma^{da}
+      result.push_back({ObjectType::gamma, {-a, b}});                       // gamma_{a}^{b}
       result.insert(result.end(), term.begin() + fdop_idx + 2, term.end()); // suffix
     }
     // ====================================================================================================

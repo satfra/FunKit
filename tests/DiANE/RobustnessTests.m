@@ -209,3 +209,20 @@ AppendTo[tests, VerificationTest[
     True,
     TestID -> "DiANE: FPlot loop-association labels external legs by routed momenta"
 ]];
+
+(**********************************************************************************
+    FTex: functions of nested FTerms
+**********************************************************************************)
+
+AppendTo[tests, VerificationTest[
+    Module[{logarithm = Log[FTerm[Phi[i], Phi[-i]]], position},
+        position[tex_, part_] := StringPosition[tex, part][[1, 1]];
+        {
+            StringCount[FTex[testSetup, FEx[FTerm[2, Phi[g], logarithm]]], "log"],
+            With[{tex = FTex[testSetup, FEx[FTerm[FDOp[Phi[g]], logarithm]]]}, position[tex, "delta"] < position[tex, "log"]],
+            With[{tex = FTex[testSetup, FEx[FTerm[logarithm, FDOp[Phi[g]], Phi[h]]]]}, position[tex, "log"] < position[tex, "delta"]]
+        }
+    ],
+    {1, True, True},
+    TestID -> "FTex: function of a nested FTerm, also with an FDOp"
+]];

@@ -25,12 +25,16 @@ FResolveFDOp[setup_, term_FTerm] :=
 
 FResolveFDOpInternal[setup_, term_FTerm] :=
     Module[
-        {rTerm = unreplFields[setup, term], FDOpPos, termsNoFDOp, dF, idx, i, obj, ind, a, dTerms, nPre, nPost, ret, cTerm, deriv}
+        {rTerm = unreplFields[setup, term], FDOpPos, termsNoFDOp, dF, idx, i, obj, ind, a, dTerms, nPre, nPost, ret, cTerm}
         ,
         (*We cannot proceed if any nested FDOp are present*)
         If[MemberQ[(List @@ rTerm), FTerm[pre___, FDOp[__], post___], {1, 5}],
             Message[FResolveFDOp::nested, term];
             Abort[]
+        ];
+        (*Nested FTerms have their own summed indices, whose names must differ from the ones outside*)
+        If[!FreeQ[List @@ rTerm, _FTerm],
+            rTerm = FixIndices[setup, rTerm]
         ];
         (*Find rightmost FDOp; if none present, return immediately*)
         FDOpPos = FirstPosition[Reverse @ (List @@ rTerm), _FDOp, Missing["NotFound"], {1}];
@@ -50,15 +54,11 @@ FResolveFDOpInternal[setup_, term_FTerm] :=
         nPost = Length[rTerm] - FDOpPos;
         (*commuting it past*)
         cTerm = 1;
-        dTerms = Table[0, {idx, 1, nPost}];
+        dTerms = Table[{}, {idx, 1, nPost}];
         Do[
-            deriv = functionalDeriv[setup, termsNoFDOp[[nPre + idx]], dF] // Expand;
-            If[Head[deriv] === Plus,
-                deriv = FEx @@ (FTerm /@ deriv);
-            ];
-            dTerms[[idx]] = FTerm[termsNoFDOp[[ ;; nPre + idx - 1]], FTerm[cTerm, deriv], termsNoFDOp[[nPre + idx + 1 ;; ]]];
+            dTerms[[idx]] = Map[FTerm[termsNoFDOp[[ ;; nPre + idx - 1]], FTerm[cTerm, #], termsNoFDOp[[nPre + idx + 1 ;; ]]]&, derivativeTerms[setup, termsNoFDOp[[nPre + idx]], dF]];
             FunKitDebug[5, "Performed derivative on term ", idx, ": ", dTerms[[idx]]];
-            obj = ExtractObjectsWithIndex[setup, FTerm[termsNoFDOp[[nPre + idx]]]];
+            obj = ExtractObjectsWithIndex[setup, productAsFTerm[termsNoFDOp[[nPre + idx]]]];
             obj = Select[obj, MemberQ[$nonCommutingObjects, Head[#]] || MatchQ[#, _Symbol[_]]&];
             obj = replFields[setup, obj];
 (*Commuting the next derivative past the objects in the current part.
@@ -111,7 +111,7 @@ FResolveFDOpInternal[setup_, term_FTerm] :=
         ];
         (*Note: up till here, the performance impact is minimal.However, the following blowup of terms will multiply it*)
         (*Light reduction: only resolve FMinus/SymmetryFactor signs. Full metric resolution deferred to per-pass.*)
-        dTerms = ReduceIndicesBatch[setup, dTerms];
+        dTerms = ReduceIndicesBatch[setup, Catenate[dTerms]];
         FunKitDebug[6, "Result: ", dTerms];
         (*Filter zeros and return as plain list of FTerms*)
         Select[dTerms, # =!= FTerm[0] && # =!= 0&]

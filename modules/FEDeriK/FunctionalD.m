@@ -8,6 +8,11 @@
 
     Internal:
       hasUserRuleQ               -- Tests if a user-defined rule applies to a derivative
+      functionalDeriv            -- Derivative of a single factor of an FTerm
+      derivativeTerms            -- The same, as a list of FTerms
+                                    (both used by FResolveFDOp)
+      chainRule                  -- Derivative of products and functions of other factors
+      productAsFTerm             -- Splits a product into the factors of an FTerm
       SymmetricDerivative        -- Computes symmetric derivative with metric factors
                                     (used by FunctionalD with explicit indices)
 
@@ -137,46 +142,6 @@ Second case, we don't touch it at all*)
                 Message[FunctionalD::malformed, FEx[a]];
                 Abort[]
             );
-        (*Chain rules*)
-        f /: D[Divide[a_, b_], f[y_], NonConstants -> nonConst] :=
-            Module[{da, db},
-                FunKitDebug[6, "NestRule: Divide"];
-                da = D[a, f[y], NonConstants -> nonConst];
-                db = D[b, f[y], NonConstants -> nonConst];
-                FEx[FTerm[da, b] / b^2, FTerm[-1, a, db] / b^2]
-            ];
-        f /: D[Times[any__], f[y_], NonConstants -> nonConst] /; Length[{any}] > 2 :=
-            Module[{aa},
-                aa = {any};
-                aa =
-                    Flatten @
-                        Map[
-                            If[Head[#] === Times,
-                                List @@ #
-                                ,
-                                #
-                            ]&
-                            ,
-                            aa
-                        ];
-                FunKitDebug[6, "NestRule: ", Times];
-                FEx @@ Table[FTerm[Sequence @@ ReplacePart[aa, i -> D[{aa[[i]]}, f[y], NonConstants -> nonConst]]], {i, 1, Length[aa]}]
-            ];
-        f /: D[g_[FTerm[a___]], f[y_], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: ", g];
-                FTerm[g'[FTerm[a]], FDOp[f[y]], a]
-            );
-        f /: D[Power[FTerm[a___], b_], f[y_], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: Power"];
-                FTerm[b, Power[FTerm[a], b - 1], FDOp[f[y]], a]
-            );
-        f /: D[Power[a_, FTerm[b___]], f[y_], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: Power base"];
-                FTerm[Log[a], Power[a, FTerm[b]], FDOp[f[y]], b]
-            );
         Protect[f];
         D[expr, v, NonConstants -> nonConst]
     ];
@@ -227,46 +192,6 @@ FunctionalD[setup_, expr_, v : (f_[_, __] | {f_[_, __], _Integer}).., OptionsPat
                 Message[FunctionalD::malformed, FEx[a]];
                 Abort[]
             );
-        (*Chain rules*)
-        f /: D[Divide[a_, b_], f[y__], NonConstants -> nonConst] :=
-            Module[{da, db},
-                FunKitDebug[6, "NestRule: Divide"];
-                da = D[a, f[y], NonConstants -> nonConst];
-                db = D[b, f[y], NonConstants -> nonConst];
-                FEx[FTerm[da, b] / b^2, FTerm[-1, a, db] / b^2]
-            ];
-        f /: D[Times[any__], f[y__], NonConstants -> nonConst] /; Length[{any}] > 2 :=
-            Module[{aa},
-                aa = {any};
-                aa =
-                    Flatten @
-                        Map[
-                            If[Head[#] === Times,
-                                List @@ #
-                                ,
-                                #
-                            ]&
-                            ,
-                            aa
-                        ];
-                FunKitDebug[6, "NestRule: ", Times];
-                FEx @@ Table[FTerm[Sequence @@ ReplacePart[aa, i -> D[{aa[[i]]}, f[y], NonConstants -> nonConst]]], {i, 1, Length[aa]}]
-            ];
-        f /: D[g_[FTerm[a___]], f[y__], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: ", g];
-                FTerm[g'[FTerm[a]], FDOp[f[y]], a]
-            );
-        f /: D[Power[FTerm[a___], b_], f[y__], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: Power"];
-                FTerm[b, Power[FTerm[a], b - 1], FDOp[f[y]], a]
-            );
-        f /: D[Power[a_, FTerm[b___]], f[y__], NonConstants -> nonConst] :=
-            (
-                FunKitDebug[6, "NestRule: Power base"];
-                FTerm[Log[a], Power[a, FTerm[b]], FDOp[f[y]], b]
-            );
         Protect[f];
         D[expr, v, NonConstants -> nonConst]
     ];
@@ -290,6 +215,7 @@ FunctionalD[setup_, FEx[___], v : (f_[__] | {f_[__], _Integer}).., OptionsPatter
 (**********************************************************************************
    Direct functional derivative of a single factor w.r.t. field dF = f[idx].
    Replaces FunctionalD + InheritedBlock + D[...] for the common cases.
+   Products and functions of nested FTerms are resolved by chainRule.
    Falls back to FunctionalD for user rules or exotic expressions.
 **********************************************************************************)
 
@@ -297,6 +223,22 @@ FunctionalD[setup_, FEx[___], v : (f_[__] | {f_[__], _Integer}).., OptionsPatter
 
 functionalDeriv[setup_, factor_, dF_] /; hasUserRuleQ[factor, dF] :=
     FunctionalD[setup, factor, dF];
+
+(*Nested FTerm or FEx. It usually also appears in the derivative of the function around it, so the summed indices get new names here.*)
+
+functionalDeriv[setup_, nested_FTerm, dF_] :=
+    FEx @@ FResolveFDOpInternal[setup, FTerm[FDOp[dF], Sequence @@ FixIndices[setup, nested]]];
+
+functionalDeriv[setup_, nested_FEx, dF_] :=
+    Map[functionalDeriv[setup, #, dF]&, nested];
+
+(*Products and functions of other factors*)
+
+functionalDeriv[setup_, factor : (_Times | _Power), dF_] :=
+    chainRule[setup, factor, dF];
+
+functionalDeriv[setup_, factor_, dF_] /; !FreeQ[factor, _FTerm] :=
+    chainRule[setup, factor, dF];
 
 (*functional derivative w.r.t. multi-index field: Fall back to FunctionalD*)
 
@@ -343,22 +285,52 @@ functionalDeriv[setup_, factor_, dF_] :=
             NumericQ[factor] || MemberQ[$ConstantObjects, h] || !MatchQ[factor, _[__]](*Any other symbols: Numerics, FMinus, SymmetryFactor, bare field symbols → 0*),
                 0
             ,
-            h === Times(*Times products (e.g. FMinus * FMinus): product rule or 0 if all constant*),
-                Module[{aa = List @@ factor},
-                    FunKitDebug[1, "No direct derivative rule for ", factor, " w.r.t. ", dF, ". Falling back to full FunctionalD."];
-                    If[AllTrue[aa, (NumericQ[#] || MemberQ[$ConstantObjects, Head[#]])&],
-                        0
-                        ,
-                        (*Non-trivial Times: fall back to FunctionalD*)
-                        FunctionalD[setup, factor, dF]
-                    ]
-                ]
-            ,
-            h === FTerm(*Nested FTerm → insert FDOp*),
-                FTerm[FDOp[dF], Sequence @@ factor]
-            ,
             FunKitDebug[1, "No direct derivative rule for ", factor, " w.r.t. ", dF, ". Falling back to full FunctionalD."];
                 True(*Fallback: use the full FunctionalD*),
                 FunctionalD[setup, factor, dF]
         ]
     ];
+
+(*Derivative of a single factor as a list of FTerms*)
+
+derivativeTerms[setup_, factor_, dF_] :=
+    Module[{deriv = Expand @ functionalDeriv[setup, factor, dF]},
+        Which[
+            deriv === 0,
+                {}
+            ,
+            MatchQ[deriv, _Plus | _FEx],
+                Map[FTerm, List @@ deriv]
+            ,
+            True,
+                {FTerm[deriv]}
+        ]
+    ];
+
+(*d f(x, y, ...) = dx f_x + dy f_y + ... , where a product is f = x y ... . The arguments commute, except for at most
+  one Grassmann field in a product. With dx on the left, the terms have the right sign also in this case.*)
+
+chainRule[setup_, factor_, dF_] :=
+    Module[{arg, partial, inner},
+        partial[idx_] := FixIndices[setup, productAsFTerm[D[Head[factor] @@ Array[arg, Length[factor]], arg[idx]] /. arg[n_] :> factor[[n]]]];
+        FEx @@
+            Catenate @
+                Table[
+                    inner = derivativeTerms[setup, factor[[idx]], dF];
+                    If[inner === {},
+                        {}
+                        ,
+                        Map[FTerm[#, partial[idx]]&, inner]
+                    ]
+                    ,
+                    {idx, Length[factor]}
+                ]
+    ];
+
+(*Splits a product into the factors of an FTerm*)
+
+productAsFTerm[expr_Times] :=
+    FTerm @@ expr;
+
+productAsFTerm[expr_] :=
+    FTerm[expr];

@@ -197,9 +197,37 @@ $CorrelationFunctions    = Join[{Propagator, GammaN}, $userCorrelationFunctions]
 
 (* Test derivative of function applied to FTerm *)
 
-nestedFuncResult = FunKit`Private`FunctionalD[testSetup, f[FTerm[a]], Phi[i]];
+AppendTo[tests, VerificationTest[
+    MatchQ[
+        resolveDerivative[FDOp[Phi[i]], f[FTerm[Phi[a], Phi[-a]]]],
+        FEx[FTerm[2 f'[FTerm[Phi[b_], Phi[-b_]]], Phi[-i]]] /; b =!= i
+    ],
+    True,
+    TestID -> "Derivative of function applied to FTerm"
+]];
 
-AppendTo[tests, VerificationTest[Head[nestedFuncResult], FTerm, TestID -> "Derivative of function applied to FTerm"]];
+(* Several objects in one factor. The order of commuting factors depends on the backend. *)
+
+AppendTo[tests, VerificationTest[
+    Map[Sort, {resolveDerivative[FDOp[Phi[k]], m Phi[i] Phi[j]], resolveDerivative[FDOp[Phi[k]], Phi[i] / m]}, {2}],
+    Map[
+        Sort,
+        {
+            FEx[FTerm[m, \[Gamma][{Phi, Phi}, {-k, i}], Phi[j]], FTerm[m, \[Gamma][{Phi, Phi}, {-k, j}], Phi[i]]],
+            FEx[FTerm[1 / m, \[Gamma][{Phi, Phi}, {-k, i}]]]
+        },
+        {2}
+    ],
+    TestID -> "Derivative of a factor with several objects"
+]];
+
+(* A derivative w.r.t. a Grassmann field changes its sign at Psi, also if Psi is multiplied with a constant. *)
+
+AppendTo[tests, VerificationTest[
+    FResolveDerivatives[GetFunKitSetupYukawa[], FEx[FTerm[FDOp[Psibar[k]], m Psi[i], Psibar[j]]], "Backend" -> "Mathematica"],
+    FEx[FTerm[-1, m Psi[i], \[Gamma][{Psibar, Psibar}, {-k, j}]]],
+    TestID -> "Grassmann sign at a factor with a constant"
+]];
 
 (* Test derivative with respect to multiple fields *)
 

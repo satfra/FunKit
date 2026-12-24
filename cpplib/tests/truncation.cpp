@@ -185,6 +185,38 @@ TEST_CASE("Prune resolves gamma factors", "[truncation][prune]")
   REQUIRE(gany[0].type == FunKit::ObjectType::gamma);
 }
 
+TEST_CASE("Prune contracts metrics with each other", "[truncation][prune]")
+{
+  // gamma(f1, f) gamma(f, f2), summed over the index of f, for all fields, index positions and leg orders:
+  // the value of the term is the product of the components
+  auto [setup, feq] = FunKit::parse(BOILERPLATE_DIR + "yukawa.toml");
+  const auto fields = setup.all_fields();
+  int n_nonzero = 0;
+  for (const auto f1 : fields)
+    for (const auto f : fields)
+      for (const auto f2 : fields)
+        for (const int s1 : {1, -1})
+          for (const int s : {1, -1})
+            for (const int s2 : {1, -1})
+              for (const bool swap1 : {false, true})
+                for (const bool swap2 : {false, true}) {
+                  FunKit::Object first{FunKit::ObjectType::gamma, {{f1, s1 * 2}, {f, s * 1}}};
+                  FunKit::Object second{FunKit::ObjectType::gamma, {{f, -s * 1}, {f2, s2 * 3}}};
+                  if (swap1) std::swap(first.legs[0], first.legs[1]);
+                  if (swap2) std::swap(second.legs[0], second.legs[1]);
+                  const auto expected =
+                      setup.gamma(first.legs[0], first.legs[1]) * setup.gamma(second.legs[0], second.legs[1]);
+
+                  FunKit::FTerm term;
+                  term.push_back(first);
+                  term.push_back(second);
+                  FunKit::prune(setup, term);
+                  REQUIRE(term.value == double(expected));
+                  if (expected != 0) ++n_nonzero;
+                }
+  REQUIRE(n_nonzero > 0);
+}
+
 TEST_CASE("Prune resolves SymmetryFactor objects", "[truncation][prune]")
 {
   auto [setup, feq] = FunKit::parse(BOILERPLATE_DIR + "yukawa.toml");

@@ -308,6 +308,20 @@ CppValidateDerivativeList[setup_, derivList_] :=
         ];
     );
 
+(*Lowering the index of a field with a partner exchanges the two, which the field name
+  does not show. The engine does not take derivatives of such fields.*)
+
+CppCheckLowerFields[setup_, objs_List] :=
+    If[MemberQ[objs[[All, 1]], "FDOp"],
+        Scan[
+            If[#[[1]] === "Field" && isNeg[#[[3, 1]]] && (#[[2, 1]] === AnyField || HasPartnerField[setup, #[[2, 1]]]),
+                CppAbort["a derivative of the field " <> ToString[#[[2, 1]][#[[3, 1]]], InputForm] <> ", which has a partner field and a lower index"]
+            ]&
+            ,
+            objs
+        ]
+    ];
+
 CppSerializeInput[setup_, expr_FEx, derivList_List, symmetries_List, stages_Association] :=
     Module[
         {doTrunc, doSimp, emitDerivs, terms, annotations, derivData, termData, hasBareFields, extIdx, idxList, internal, extBase, map, eqJson, symJson, truncAssoc, declHeads, corr, ordr, setupAssoc, input}
@@ -358,10 +372,12 @@ CppSerializeInput[setup_, expr_FEx, derivList_List, symmetries_List, stages_Asso
                 ,
                 terms
             ];
+        Scan[CppCheckLowerFields[setup, #[[2]]]&, termData];
         hasBareFields = AnyTrue[termData, AnyTrue[#[[2]], First[#] === "Field"&]&];
         (*Index map: internal labels 1..n by first occurrence, externals above*)
         extIdx = makePosIdx[First[#]]& /@ derivList;
-        idxList = DeleteDuplicates[makePosIdx /@ Flatten[Map[#[[3]]&, Flatten[termData[[All, 2]], 1]]]];
+        (*Flatten one level only: an explicit index {p, {a}} is a list itself*)
+        idxList = DeleteDuplicates[makePosIdx /@ Flatten[Map[#[[3]]&, Flatten[termData[[All, 2]], 1]], 1]];
         Scan[
             If[Head[#] =!= Symbol,
                 CppAbort["the index " <> ToString[#, InputForm] <> " (only plain superindex symbols are supported)"]

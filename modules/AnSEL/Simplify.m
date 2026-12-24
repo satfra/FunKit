@@ -22,6 +22,7 @@
       TermsEqualAndSumPre        -- TermsEqualCore + coefficient summation
       TermsEqualPre              -- TermsEqualCore projected to just the sign
                                     (used by matchDisconnectedTerms)
+      addPrefactors              -- Sum of two scalar prefactors as an FTerm
       FTermContent               -- Notation-agnostic field-content fingerprint
                                     (used by SeparateTermGroups)
       SeparateTermGroups         -- Group FTerms by field content
@@ -803,7 +804,20 @@ TermsEqualPre[setup_, t1_FTerm, t2_FTerm, data1_Association, data2_Association] 
    downvalue firing. *)
 
 mergeCoefficientIntoTerm[factor_, terms_FTerm] :=
-    FTerm @@ Join[If[Head[factor] === FTerm, List @@ factor, {factor}], List @@ terms];
+    FTerm @@ JoinPrefactor[If[Head[factor] === FTerm, List @@ factor, {factor}], List @@ terms];
+
+(* addPrefactors: sum of two scalar prefactors as an FTerm.  Prefactors can contain functions of
+   nested FTerms.  To add equal functions, their summed indices are first given equal names. *)
+
+addPrefactors[setup_, fac1_, fac2_] :=
+    Module[{sum = fac1 + fac2},
+        If[FreeQ[sum, _FTerm],
+            ReduceIndices[setup, FTerm[sum]]
+            ,
+            sum = sum /. nested_FTerm :> NormalizeSuperIndices[setup, nested];
+            FixIndices[setup, ReduceIndices[setup, FTerm[sum]]]
+        ]
+    ];
 
 (* TermsEqualAndSumPre: equality check + coefficient summation.  Returns
    either False or FTerm[fac1 + sign * fac2, ...t1's objects...].  Connected-
@@ -816,11 +830,11 @@ TermsEqualAndSumPre[setup_, t1_FTerm, t2_FTerm, data1_Association, data2_Associa
         result = TermsEqualPre[setup, t1, t2, data1, data2];
         If[result === False, Return[False]];
         {sign, nt2} = result;
-        If[GrassmannCount[setup, t1] =!= 0, Return[False]];
+        If[GrassmannCount[setup, t1] =!= 0 || functionBeforeFDOpQ[t1] || functionBeforeFDOpQ[t2], Return[False]];
         FunKitDebug[2, "Found two equal terms"];
         {fac1, terms1} = SplitPrefactor[setup, t1];
         {fac2, terms2} = SplitPrefactor[setup, nt2];
-        factor = ReduceIndices[setup, FTerm[fac1 + sign * fac2]];
+        factor = addPrefactors[setup, fac1, sign * fac2];
         If[factor === 0 || factor === FTerm[0], Return[FTerm[0]]];
         mergeCoefficientIntoTerm[factor, terms1]
     ];
@@ -968,6 +982,7 @@ candidateBijections[fp1_List, fp2_List] :=
 matchDisconnectedTerms[setup_, t1_FTerm, t2_FTerm, data1_Association, data2_Association] :=
     Module[{fac1, fac2, terms1, terms2, comps1, comps2, fp1, fp2, parities,
             dataPerComp1, dataPerComp2},
+        If[functionBeforeFDOpQ[t1] || functionBeforeFDOpQ[t2], Return[False]];
         (* Strip scalar prefactors so per-component comparisons see coefficient-1 sub-FTerms. *)
         {fac1, terms1} = SplitPrefactor[setup, t1];
         {fac2, terms2} = SplitPrefactor[setup, t2];
@@ -1000,7 +1015,7 @@ matchDisconnectedTerms[setup_, t1_FTerm, t2_FTerm, data1_Association, data2_Asso
                     If[FreeQ[results, False],
                         signs = First /@ results;
                         sign = (Times @@ signs) * grassmannPermutationSign[parities, β];
-                        factor = ReduceIndices[setup, FTerm[fac1 + sign * fac2]];
+                        factor = addPrefactors[setup, fac1, sign * fac2];
                         If[factor === 0 || factor === FTerm[0], Throw[FTerm[0]]];
                         Throw[mergeCoefficientIntoTerm[factor, terms1]]
                     ]

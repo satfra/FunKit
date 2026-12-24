@@ -11,6 +11,8 @@
       FExNumericMerge            -- Sums numeric FTerms in an FEx
       FExMerge                   -- Flattens nested FEx heads
       SplitPrefactor             -- Splits FTerm into prefactor and body
+      JoinPrefactor              -- Puts a prefactor back in front of a body
+      functionBeforeFDOpQ        -- Tests if a function of a nested FTerm is in front of an FDOp
       SeparateFExAnnotations     -- Splits annotations from FEx terms
       DropFExAnnotations         -- Returns FEx without annotations
       MergeFExAnnotations        -- Recombines FEx terms with annotations
@@ -316,27 +318,56 @@ FEx[pre___, s1_Rule, s2_Rule] /; s1[[1]] === "Symmetries" && s2[[1]] === "Symmet
 Protect[FEx, FTerm];
 
 (**********************************************************************************
-    Splitting into prefactor and indexed objects
+    Splitting into prefactor and indexed objects. Functions of nested FTerms, such as Log[FTerm[...]],
+    are scalars with their own summed indices, and belong to the prefactor.
 **********************************************************************************)
 
 SplitPrefactor[setup_, expr_FTerm] :=
-    Module[{prefactor, ret, objPattern, idx, removeOther},
-        objPattern = Alternatives @@ Join[Map[Blank, $indexedObjects \[Union] {FDOp}], Map[Blank, GetAllFields[setup] \[Union] {AnyField}], Map[Superscript[#, _]&, GetAllFields[setup] \[Union] {AnyField}]];
-        removeOther = Dispatch[{objPattern -> 1}];
-        prefactor = expr /. removeOther;
-        ret = List @@ expr;
-        Do[ret[[idx]] = ret[[idx]] / (ret[[idx]] /. removeOther);, {idx, 1, Length[ret]}];
-        Return[{Times @@ prefactor, FTerm @@ ret}];
-    ];
+    splitPrefactor[expr, GetAllFields[setup] \[Union] {AnyField}];
 
 SplitPrefactor[expr_FTerm] :=
-    Module[{prefactor, ret, objPattern, idx, removeOther},
-        objPattern = Alternatives @@ Join[Map[Blank, $indexedObjects \[Union] {FDOp}], Map[Blank, {AnyField}]];
-        removeOther = Dispatch[{objPattern -> 1}];
-        prefactor = expr /. removeOther;
-        ret = List @@ expr;
-        Do[ret[[idx]] = ret[[idx]] / (ret[[idx]] /. removeOther);, {idx, 1, Length[ret]}];
-        Return[{Times @@ prefactor, FTerm @@ ret}];
+    splitPrefactor[expr, {AnyField}];
+
+splitPrefactor[expr_, fields_] :=
+    Module[{factors = List @@ expr, objPattern, prefactors, bodies},
+        objPattern = Alternatives @@ Join[Map[Blank, $indexedObjects \[Union] {FDOp}], Map[Blank, fields], Map[Superscript[#, _]&, fields]];
+        prefactors = factors /. Dispatch[{nested_FTerm :> nested, objPattern -> 1}];
+        bodies =
+            MapThread[
+                If[#1 === #2,
+                    1
+                    ,
+                    #1 / #2
+                ]&
+                ,
+                {factors, prefactors}
+            ];
+        Return[{Times @@ prefactors, FTerm @@ bodies}];
+    ];
+
+(*Functions of nested FTerms can depend on the fields, so they must stay on the same side of an FDOp.*)
+
+lastFDOpPosition[factors_List] :=
+    Max[0, Position[factors, _FDOp, {1}]];
+
+functionBeforeFDOpQ[term_FTerm] :=
+    !FreeQ[Take[List @@ term, lastFDOpPosition[List @@ term]], _FTerm];
+
+(*Inverse of SplitPrefactor for terms without functions in front of an FDOp*)
+
+JoinPrefactor[prefactors_List, factors_List] :=
+    Module[{front, back},
+        {front, back} =
+            TakeDrop[
+                factors
+                ,
+                If[FreeQ[prefactors, _FTerm],
+                    0
+                    ,
+                    lastFDOpPosition[factors]
+                ]
+            ];
+        Join[front, prefactors, back]
     ];
 
 (**********************************************************************************

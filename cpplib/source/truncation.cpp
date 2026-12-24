@@ -52,10 +52,21 @@ namespace FunKit
       const bool keepFirst = ext1 || (!ext2 && !closed1);
       const Idx from = keepFirst ? i2 : i1;
       const Idx to = keepFirst ? i1 : i2;
+      const FieldIdx to_field = term[gamma_idx].legs[keepFirst ? 0 : 1].first;
       for (Idx j = 0; j < Idx(term.size()); ++j) {
         if (j == gamma_idx) continue;
-        for (auto &leg : term[j].legs)
-          if (std::abs(leg.second) == std::abs(from)) leg.second = (leg.second < 0 ? -1 : 1) * flip * std::abs(to);
+        for (auto &leg : term[j].legs) {
+          if (std::abs(leg.second) != std::abs(from)) continue;
+          leg.second = (leg.second < 0 ? -1 : 1) * flip * std::abs(to);
+          // Contracted with another metric, the leg also takes the surviving field. gamma^{ab} X_b and X^b gamma_{ba} give
+          // no sign, the opposite order of the legs gives (-1)^{aa}, cf. contractMetrics (FEDeriK/Metric.m). The caller
+          // has already multiplied the term by the value of this metric, which is +-1 and drops out here.
+          if (flip < 0 && term[j].type == ObjectType::gamma) {
+            leg.first = to_field;
+            term.value *= setup.gamma(term[gamma_idx].legs[0], term[gamma_idx].legs[1]);
+            if ((i1 < 0) == keepFirst && setup.is_gField(to_field)) term.value *= -1;
+          }
+        }
       }
       return true;
     }

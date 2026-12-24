@@ -237,6 +237,141 @@ AppendTo[tests,
 ];
 
 (**********************************************************************************
+    Parity: lower indices on bare fields without a partner, and on propagators
+**********************************************************************************)
+
+AppendTo[tests,
+    cppTest[
+        Module[{setup, quartic, derivative, sorted},
+            setup = MapAt[KeyDrop[#, Field]&, scalarSetup, Key["Truncation"]];
+            quartic = FEx[FTerm[1/8, Phi[a], Phi[-a], Phi[b], Phi[-b]]];
+            derivative[derivs_, backend_] := FEvaluate[FTakeDerivatives[setup, quartic, derivs, "Backend" -> backend]];
+            (*FSimplify does not use the symmetry of the metric*)
+            sorted[ex_] := ex /. \[Gamma][fields_, indices_] :> \[Gamma][fields, Sort[indices]];
+            {
+                equivalentQ[setup, derivative[{Phi[i1]}, "Cpp"], FEx[FTerm[1/2, Phi[-i1], Phi[a], Phi[-a]]]],
+                equivalentQ[setup, derivative[{Phi[i1]}, "Cpp"], derivative[{Phi[i1]}, "Mathematica"]],
+                equivalentQ[setup, sorted @ derivative[{Phi[i1], Phi[i2]}, "Cpp"], sorted @ derivative[{Phi[i1], Phi[i2]}, "Mathematica"]]
+            }
+        ]
+        ,
+        {True, True, True}
+        ,
+        "CoBra-Parity-ContractedBareFields"
+    ]
+];
+
+AppendTo[tests,
+    cppTest[
+        Module[{raised, derivs, h, native},
+            raised = FEx[FTerm[1/2, Propagator[{AnyField, AnyField}, {-a, -b}], Rdot[{AnyField, AnyField}, {a, b}]]];
+            derivs = {Psibar[i1], Psi[i2]};
+            h = FTakeDerivatives[yukawaSetup, raised, derivs, "Backend" -> "Cpp"];
+            native = FTruncate[yukawaSetup, FTakeDerivatives[yukawaSetup, raised, derivs, "Backend" -> "Mathematica"]];
+            equivalentQ[yukawaSetup, FTruncate[yukawaSetup, h], native, derivs]
+        ]
+        ,
+        True
+        ,
+        "CoBra-Parity-LoweredPropagator"
+    ]
+];
+
+(* The derivative of Psi w.r.t. Psibar does not leave a (vanishing) metric behind. *)
+
+AppendTo[tests,
+    cppTest[
+        FResolveDerivatives[yukawaSetup, FEx[FTerm[FDOp[Psibar[k]], Psi[i], Psibar[j]]], "Backend" -> "Cpp"]
+        ,
+        FEx[FTerm[-1, Psi[i], \[Gamma][{Psibar, Psibar}, {-k, j}]]]
+        ,
+        "CoBra-Parity-DerivativeOfOtherField"
+    ]
+];
+
+(**********************************************************************************
+    A metric in the input. The same derivatives of a tensor S, with S -> gamma afterwards, are the reference.
+**********************************************************************************)
+
+metricAsTensorQ[setup_, input_, derivs_, backend_] :=
+    Module[{derivative, normalForm, reference},
+        derivative[ex_] := FTruncate[setup, FTakeDerivatives[setup, ex, derivs, "Backend" -> backend]];
+        (*FSimplify uses neither the symmetry of the metric nor Psibar_a Psi^a = Psibar^a Psi_a*)
+        normalForm[ex_] :=
+            ex /. FTerm[pre___, \[Gamma][{Psi, Psibar}, {i_, j_}], post___] :> FTerm[-1, pre, \[Gamma][{Psibar, Psi}, {j, i}], post] /.
+                FTerm[pre___, Psibar[-i_], Psi[i_], post___] :> FTerm[pre, Psibar[i], Psi[-i], post] /.
+                g : \[Gamma][{Phi, Phi}, _] :> Sort /@ g;
+        reference = derivative[input /. \[Gamma] -> S] /. S -> \[Gamma];
+        Length[reference] > 0 && equivalentQ[setup, normalForm @ derivative[input], normalForm @ FunKit`Private`ReduceIndices[setup, reference]]
+    ];
+
+AppendTo[tests,
+    cppTest[
+        Module[{scalar, yukawa, bosons, fermions, reversed},
+            scalar = <|scalarSetup, "Truncation" -> <|S -> {{Phi, Phi}}|>|>;
+            yukawa = <|yukawaSetup, "Truncation" -> <|S -> {{Psibar, Psi}, {Psi, Psibar}}|>|>;
+            bosons[a_, b_] := FTerm[\[Gamma][{Phi, Phi}, {-a, -b}], Phi[a], Phi[b]];
+            fermions[a_, b_] := FTerm[\[Gamma][{Psibar, Psi}, {-a, -b}], Psibar[a], Psi[b]];
+            reversed[a_, b_] := FTerm[\[Gamma][{Psi, Psibar}, {-b, -a}], Psibar[a], Psi[b]];
+            Table[
+                {
+                    metricAsTensorQ[scalar, FEx[bosons[a, b]], {Phi[i1]}, backend],
+                    metricAsTensorQ[scalar, FEx[bosons[a, b]], {Phi[i1], Phi[i2]}, backend],
+                    metricAsTensorQ[scalar, FEx[Join[bosons[a, b], bosons[c, d]]], {Phi[i1], Phi[i2]}, backend],
+                    metricAsTensorQ[yukawa, FEx[Join[fermions[a, b], FTerm[Phi[c]]]], {Psi[i1]}, backend],
+                    metricAsTensorQ[yukawa, FEx[fermions[a, b]], {Psi[i1], Psibar[i2]}, backend],
+                    metricAsTensorQ[yukawa, FEx[reversed[a, b]], {Psi[i1], Psibar[i2]}, backend],
+                    metricAsTensorQ[yukawa, FEx[Join[fermions[a, b], reversed[c, d]]], {Psi[i1], Psibar[i2]}, backend]
+                },
+                {backend, {"Mathematica", "Cpp"}}
+            ]
+        ]
+        ,
+        ConstantArray[True, {2, 7}]
+        ,
+        "CoBra-Parity-MetricInInput"
+    ]
+];
+
+(**********************************************************************************
+    Input the engine does not take: a warning, and the result of the native code
+**********************************************************************************)
+
+fallsBackQ[setup_, term_FTerm] :=
+    Module[{derivative},
+        derivative[backend_] := FResolveDerivatives[setup, FEx[term], "Backend" -> backend];
+        {
+            Quiet[Check[derivative["Cpp"]; False, True, FunKit::cppFallback]],
+            Quiet[equivalentQ[setup, derivative["Cpp"], derivative["Mathematica"]], FunKit::cppFallback]
+        }
+    ];
+
+AppendTo[tests,
+    cppTest[
+        {
+            (*with Phi[b], as FSimplify does not merge a single Grassmann field*)
+            fallsBackQ[yukawaSetup, FTerm[FDOp[Psibar[g]], Psibar[a], Psi[-a], Phi[b]]],
+            fallsBackQ[yukawaSetup, FTerm[FDOp[Psi[g]], FDOp[Psibar[h]], Psibar[a], Psi[-a], Psibar[b], Psi[-b]]],
+            fallsBackQ[yukawaSetup, FTerm[FDOp[Phi[g]], AnyField[a], AnyField[-a]]]
+        }
+        ,
+        {{True, True}, {True, True}, {True, True}}
+        ,
+        "CoBra-Fallback-LowerFieldWithPartner"
+    ]
+];
+
+AppendTo[tests,
+    cppTest[
+        fallsBackQ[yukawaSetup, FTerm[FDOp[Psi[{q, {b}}]], Psibar[{p, {a}}], Psi[{-p, {a}}]]]
+        ,
+        {True, True}
+        ,
+        "CoBra-Fallback-ExplicitIndices"
+    ]
+];
+
+(**********************************************************************************
     Parity: Yang-Mills gluon 2-point (ghost loop sign)
 **********************************************************************************)
 

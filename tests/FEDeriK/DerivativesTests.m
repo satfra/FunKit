@@ -258,6 +258,174 @@ AppendTo[
 ];
 
 (**********************************************************************************
+    Derivatives of functions of contracted terms, e.g. Log[FTerm[Phi[i], Phi[-i]]].
+    The results are evaluated for a field with two components and a symmetric 2x2 matrix G,
+    and compared to ordinary partial derivatives. Every FTerm, also a nested one, sums over
+    its own closed indices.
+**********************************************************************************)
+
+fieldValues = {2, 3};
+matrixValues = {{5, 7}, {7, 11}};
+
+componentValue[expr_FEx, externals_] :=
+    Total[Map[componentValue[#, externals]&, List @@ expr]];
+
+componentValue[term_FTerm, externals_] :=
+    Module[{factors, indices},
+        factors = (List @@ term /. nested : (_FTerm | _FEx) :> componentValue[nested, externals]) /. externals;
+        indices = DeleteCases[DeleteDuplicates @ Cases[Cases[factors, _Phi | _G | _\[Gamma], Infinity], _Symbol, Infinity], Phi];
+        Total @ Map[
+            Times @@ (factors /. Thread[indices -> #] /. {
+                Phi[a_] :> fieldValues[[Abs[a]]],
+                G[_, {a_, b_}] :> matrixValues[[Abs[a], Abs[b]]],
+                \[Gamma][_, {a_, b_}] :> KroneckerDelta[Abs[a], Abs[b]]
+            })&,
+            Tuples[{1, 2}, Length[indices]]
+        ]
+    ];
+
+(* The derivative for all values of the external indices, with and without simplification after each step. *)
+
+resolvedComponents[operators_, term_, externals_] :=
+    Module[{resolved},
+        Table[
+            FSetAutoSimplify[simplify];
+            resolved = Quiet[FResolveDerivatives[scalarSetup, FEx[Join[operators, term]]], FunKit::cppFallback];
+            FSetAutoSimplify[True];
+            Map[componentValue[resolved, Thread[externals -> #]]&, Tuples[{1, 2}, Length[externals]]]
+            ,
+            {simplify, {True, False}}
+        ]
+    ];
+
+fieldDerivatives[function_, order_] :=
+    Map[D[function[x[1]^2 + x[2]^2], Sequence @@ x /@ #]&, Tuples[{1, 2}, order]] /. x[a_] :> fieldValues[[a]];
+
+(* G is symmetric: the derivative w.r.t. G_gh is the average over both orders of its legs. *)
+
+matrixDerivatives[function_, order_] :=
+    Map[
+        Mean[Map[D[function[m[1, 1] + m[2, 2]], Sequence @@ m @@@ #]&, Tuples[{#, Reverse[#]}& /@ Partition[#, 2]]]]&,
+        Tuples[{1, 2}, 2 order]
+    ] /. m[a_, b_] :> matrixValues[[a, b]];
+
+fieldSquared[i_] := FTerm[Phi[i], Phi[-i]];
+traceG[i_] := FTerm[G[{Phi, Phi}, {i, -i}]];
+dPhi[g_] := FDOp[Phi[g]];
+dG[g_, h_] := FDOp[G[{Phi, Phi}, {g, h}]];
+
+Scan[
+    Function[case,
+        AppendTo[
+            tests
+            ,
+            VerificationTest[
+                FullSimplify[resolvedComponents[case[[2]], case[[3]], case[[4]]] - {case[[5]], case[[5]]}] // Flatten // DeleteDuplicates
+                ,
+                {0}
+                ,
+                TestID -> "Nested function: " <> case[[1]]
+            ]
+        ]
+    ]
+    ,
+    {
+        {"Log of phi^2, one derivative", FTerm[dPhi[g]], FTerm[Log[fieldSquared[i]]], {g}, fieldDerivatives[Log, 1]},
+        {"Log of phi^2, two derivatives", FTerm[dPhi[g], dPhi[h]], FTerm[Log[fieldSquared[i]]], {g, h}, fieldDerivatives[Log, 2]},
+        {"Log of phi^2, three derivatives", FTerm[dPhi[g], dPhi[h], dPhi[k]], FTerm[Log[fieldSquared[i]]], {g, h, k}, fieldDerivatives[Log, 3]},
+        {"power of phi^2", FTerm[dPhi[g], dPhi[h]], FTerm[fieldSquared[i]^3], {g, h}, fieldDerivatives[#^3&, 2]},
+        {"exponential of phi^2", FTerm[dPhi[g], dPhi[h]], FTerm[Exp[fieldSquared[i]]], {g, h}, fieldDerivatives[Exp, 2]},
+        {"function followed by fields", FTerm[dPhi[g]], FTerm[Sin[fieldSquared[i]], Phi[j], Phi[-j]], {g}, fieldDerivatives[Sin[#] #&, 1]},
+        {"index name used inside and outside", FTerm[dPhi[g]], FTerm[Sin[fieldSquared[i]], Phi[i], Phi[-i]], {g}, fieldDerivatives[Sin[#] #&, 1]},
+        {"product of functions as one factor", FTerm[dPhi[g], dPhi[h]], FTerm[Log[fieldSquared[i]] Sin[fieldSquared[j]] Exp[fieldSquared[k]]], {g, h}, fieldDerivatives[Log[#] Sin[#] Exp[#]&, 2]},
+        {"phi^2 in basis and exponent", FTerm[dPhi[g], dPhi[h]], FTerm[fieldSquared[i]^fieldSquared[j]], {g, h}, fieldDerivatives[#^#&, 2]},
+        {"Log of a sum", FTerm[dPhi[g], dPhi[h]], FTerm[Log[FEx[FTerm[3], fieldSquared[i], FTerm[2, Phi[i], Phi[-i], Phi[j], Phi[-j]]]]], {g, h}, fieldDerivatives[Log[3 + # + 2 #^2]&, 2]},
+        {"function of a function", FTerm[dPhi[g], dPhi[h]], FTerm[Log[Sin[fieldSquared[i]]]^2], {g, h}, fieldDerivatives[Log[Sin[#]]^2&, 2]},
+        {"Log of Tr G, one derivative", FTerm[dG[g, h]], FTerm[-1/2, Log[traceG[i]]], {g, h}, matrixDerivatives[-Log[#]/2&, 1]},
+        {"Log of Tr G, two derivatives", FTerm[dG[g, h], dG[k, l]], FTerm[Log[traceG[i]]], {g, h, k, l}, matrixDerivatives[Log, 2]},
+        {"product of functions of Tr G", FTerm[dG[g, h]], FTerm[Log[traceG[i]], Log[traceG[j]]], {g, h}, matrixDerivatives[Log[#]^2&, 1]}
+    }
+];
+
+(* Every summed index appears exactly twice in the result of a single step, also counting the nested FTerms. *)
+
+Scan[
+    Function[term,
+        AppendTo[
+            tests
+            ,
+            VerificationTest[
+                Map[
+                    Counts[Cases[Cases[List @@ #, _Phi | _G | _\[Gamma], Infinity], _Symbol, Infinity]]&,
+                    List @@ FResolveFDOp[scalarSetup, term]
+                ] // Map[Union @* Values @* KeyDrop[{Phi, g, h}]] // Flatten // DeleteDuplicates
+                ,
+                {2}
+                ,
+                TestID -> "Nested function: unique index names in the derivative of " <> ToString[Last[term], InputForm]
+            ]
+        ]
+    ]
+    ,
+    {
+        FTerm[dG[g, h], Log[traceG[i]]],
+        FTerm[dPhi[g], Log[fieldSquared[i]]],
+        FTerm[dPhi[g], Log[fieldSquared[i]]^2],
+        FTerm[dPhi[g], fieldSquared[i]^fieldSquared[j]]
+    }
+];
+
+(* Signs for Grassmann fields: (Psibar Psi)^2 Psi_k as separate factors, as one factor, and written out. *)
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Module[{derivative, writtenOut},
+            derivative[term_] := Quiet[
+                FResolveDerivatives[yukawaSetup, FEx[Join[FTerm[FDOp[Psi[g]], FDOp[Psibar[h]]], term]]],
+                FunKit::cppFallback
+            ];
+            writtenOut = derivative[FTerm[Psibar[i], Psi[-i], Psibar[j], Psi[-j], Psi[k]]];
+            Map[
+                FSimplify[yukawaSetup, FEx[derivative[#], FTerm[-1] ** writtenOut]]&,
+                {FTerm[FTerm[Psibar[i], Psi[-i]]^2, Psi[k]], FTerm[FTerm[Psibar[i], Psi[-i]]^2 Psi[k]]}
+            ]
+        ]
+        ,
+        {FEx[], FEx[]}
+        ,
+        TestID -> "Nested function: power of a Grassmann bilinear"
+    ]
+];
+
+(* The same for B^2 Psi_k with B = S_ij Psibar^i Psi^j, as separate factors, as one factor, and written out. *)
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Module[{bilinear, derivative, writtenOut},
+            bilinear[i_, j_] := FTerm[S[{Psibar, Psi}, {-i, -j}], Psibar[i], Psi[j]];
+            derivative[term_] := Quiet[
+                FResolveDerivatives[yukawaSetup, FEx[Join[FTerm[FDOp[Psi[g]], FDOp[Psibar[h]]], term]]],
+                FunKit::cppFallback
+            ];
+            writtenOut = derivative[Join[bilinear[i, j], bilinear[k, l], FTerm[Psi[m]]]];
+            {
+                Length[writtenOut] > 0,
+                FSimplify[yukawaSetup, FEx[derivative[FTerm[bilinear[i, j]^2, Psi[m]]], FTerm[-1] ** writtenOut]],
+                FSimplify[yukawaSetup, FEx[derivative[FTerm[bilinear[i, j]^2 Psi[m]]], FTerm[-1] ** writtenOut]]
+            }
+        ]
+        ,
+        {True, FEx[], FEx[]}
+        ,
+        TestID -> "Nested function: power of a Grassmann bilinear with a tensor"
+    ]
+];
+
+(**********************************************************************************
     Multi-leg dF parity (Yukawa + G) — regression for malformed FMinus
     factors emitted by the product-rule loop in FResolveFDOpInternal.
 

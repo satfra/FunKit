@@ -943,3 +943,68 @@ AppendTo[
         TestID -> "FSimplify: loop terms with branching and different index naming cancel"
     ]
 ];
+
+(**********************************************************************************
+    Section: functions of nested FTerms, e.g. Log[FTerm[Phi[i], Phi[-i]]]
+**********************************************************************************)
+
+(* Such a function is a scalar prefactor: f X + f X = 2 f X, and f X + h X = (f + h) X. The summed indices can have
+   different names, both inside the function and in the loop X. *)
+
+prefactorOfSum[setup_, terms__] :=
+    With[{sum = FSimplify[setup, FEx[terms]]},
+        If[sum === FEx[],
+            0
+            ,
+            Total[First[FunKit`Private`SplitPrefactor[setup, #]]& /@ List @@ sum] /. FTerm[Phi[a_], Phi[b_]] /; a === -b :> phiSquared
+        ]
+    ];
+
+Module[{setup = GetFunKitSetupScalar[], square, loop},
+    square[i_] := FTerm[Phi[i], Phi[-i]];
+    loop[a_, b_] := FTerm[Propagator[{Phi, Phi}, {a, b}], GammaN[{Phi, Phi, Phi}, {-a, -b, -g}]];
+    Scan[
+        Function[function,
+            AppendTo[
+                tests
+                ,
+                VerificationTest[
+                    {
+                        prefactorOfSum[setup, FTerm[Phi[g], function[square[i]]], FTerm[Phi[g], function[square[j]]]],
+                        prefactorOfSum[setup, FTerm[Phi[g], function[square[i]]], FTerm[-1, Phi[g], function[square[j]]]],
+                        prefactorOfSum[setup, FTerm[Phi[g], function[square[i]]], FTerm[Phi[g], Cos[square[j]]]],
+                        prefactorOfSum[setup, FTerm[function[square[i]]] ** loop[a, b], FTerm[function[square[j]]] ** loop[c, d]],
+                        prefactorOfSum[setup, FTerm[function[square[i]]] ** loop[a, b], FTerm[Cos[square[j]]] ** loop[c, d]],
+                        prefactorOfSum[setup, FTerm[function[square[i]]] ** loop[a, b] ** (loop[e, f] /. g -> h), FTerm[Cos[square[j]]] ** (loop[c, d] /. g -> h) ** loop[k, l]]
+                    }
+                    ,
+                    With[{f = function[phiSquared], h = Cos[phiSquared]}, {2 f, 0, f + h, 2 f, f + h, f + h}]
+                    ,
+                    TestID -> "FSimplify: sum of terms with the prefactor " <> ToString[function[phiSquared], InputForm]
+                ]
+            ]
+        ]
+        ,
+        {Log, Sin, 1 / # &}
+    ];
+];
+
+(* The function depends on the field: it stays on its side of an unresolved derivative operator. *)
+
+AppendTo[
+    tests
+    ,
+    VerificationTest[
+        Module[{setup = GetFunKitSetupScalar[], phiSquared},
+            phiSquared = FTerm[Phi[{p, {}}], Phi[{-p, {}}]];
+            {
+                FSimplify[setup, FEx[FTerm[FDOp[Phi[g]], Log[phiSquared], Phi[h]], FTerm[FDOp[Phi[g]], Log[phiSquared], Phi[h]]]],
+                Length @ FSimplify[setup, FEx[FTerm[FDOp[Phi[g]], Log[phiSquared], Phi[h]], FTerm[Log[phiSquared], FDOp[Phi[g]], Phi[h]]]]
+            } /. phiSquared -> x
+        ]
+        ,
+        {FEx[FTerm[FDOp[Phi[g]], 2 Log[x], Phi[h]]], 2}
+        ,
+        TestID -> "FSimplify: functions of nested FTerms do not move past an FDOp"
+    ]
+];
