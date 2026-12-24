@@ -700,7 +700,7 @@ We use the Wetterich equation \cite{Wetterich:1992yh} as a first example of how 
 	\label{eq:Wetterich}
 \end{equation}
 %
-with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT, and we assume the regulator insertion into the generating functional to be $\tfrac12\Phi^aR_{ab}\Phi^b$. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
+with the 1PI generating functional $\Gamma$, the connected two-point function (propagator) $G^{ab}$, and the regulator $R_{ab}$, which suppresses infrared modes of the given QFT, and we assume the regulator insertion into the generating functional to be $\tfrac12\Phi^aR_{ab}\Phi^b$, i.e. without an additional minus sign for Grassman fields. All modes below a certain scale $k$ are suppressed, and the RG-time $t$ is defined as $t=\ln(k/\Lambda)$, where $\Lambda$ is the initial cutoff scale of the flow.
 In \FunKit, \labelcref{eq:Wetterich} can be written as the \mathem{\mmaDef{FTerm}}
 %
 
@@ -775,7 +775,7 @@ FEx[FTerm[-PhiDot[\{AnyField\},\{a\}],GammaN[\{AnyField\},\{-a\}]],
   FTerm[1/2,Propagator[\{AnyField,AnyField\},\{a,c\}],
     \({\gamma}\)[\{AnyField,AnyField\},\{-c,b\}],Rdot[\{AnyField,AnyField\},\{-a,-b\}]],
   FTerm[Propagator[\{AnyField,AnyField\},\{a,c\}],
-    FDOp[AnyField[c]],PhiDot[b],R[\{AnyField,AnyField\},\{-a,-b\}]]]
+    FDOp[AnyField[c]],PhiDot[\{\mmaDef{AnyField}\},\{b\}],R[\{AnyField,AnyField\},\{-a,-b\}]]]
 \end{mmaCell}
 %
 In the above, we have first informed \FunKit about a user-defined correlation function, \mathem{\mmaDef{PhiDot}} $\equiv \dot{\Phi}$, and instructed it to never change the position of the last index (i.e., the superindex specifying $\Phi$ itself).
@@ -1198,7 +1198,7 @@ Examples:
 %
 \begin{mmaCell}{Input}
 \mmaDef{FAddFDRule}[customFunc[x_], Phi[y_], customResult[y,x]];
-\mmaDef{FAddFDRule}[myObj[{A,A},{i_,j_}], A[k_], myRuleResult[{k,i,j}]];
+\mmaDef{FAddFDRule}[myObj[\{A,A\},\{i_,j_\}], A[k_], myRuleResult[\{k,i,j\}]];
 \end{mmaCell}
 %
 \mathem{\mmaDef{FAddFDRule}} uses \mathem{\mmaDef{HoldAll}} to keep patterns intact and is applied by \mathem{\mmaDef{FunctionalD}} before the default derivative rules. Provide patterns on the left and the desired evaluated result on the right (use Mathematica patterns where needed).
@@ -1482,7 +1482,7 @@ DSEAcbc = \mmaDef{FTakeDerivatives}[\mmaDef{FMakeDSE}[A[i1]], \{cb[i2],c[i3]\}]/
 In the following, we trace the last diagram of the above, i.e.\ the triangle with the bare ghost-gluon vertex.
 In many situations, the symmetric-point approximation can be a good momentum configuration to obtain a reduced system of correlation functions. Specifically, if angular dependencies can be assumed to be mild, a system of symmetric-point diagrams defines a closed system of diagrams in DSE or fRG applications, see also \cite{Ihssen:2024miv, Eichmann:2014xya, Eichmann:2015nra, Eichmann:2025etg} for more explicit treatments of 3- to 5-point~functions.
 
-The symmetric-point approximation effectively reduces the ($n-1$)-dimensional momentum dependence of each vertex dressing to a single scale. The approximation first consists of evaluating the flow of every diagram at a configuration specified through
+The symmetric-point approximation effectively reduces the dependence on $n-1$ momenta of each vertex dressing to a single scale. The approximation first consists of evaluating the flow of every diagram at a configuration specified through
 %
 \begin{align}
 	p^2 = \frac{1}{n}\sum_{i=1}^n p_i^2,\qquad p_i\cdot p_j = - \frac{1}{n-1} p^2\,\,\textrm{for $i\neq j$}\,. 

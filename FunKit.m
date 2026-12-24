@@ -364,13 +364,13 @@ StyleBox[\" \",\nFontWeight->\"Bold\"]\)are such indexed objects.
 Any indexed object must be comprised of two lists: the first one gives the field content, and the second list the corresponding super-indices or explicit indices.
 To see a list of all indexed objects known to \!\(\*
 StyleBox[\"FEDeriK\",\nFontWeight->\"Bold\"]\), one can call \!\(\*
-StyleBox[\"ShowIndexedObjects\",\nFontColor->RGBColor[1, 0.5, 0]]\)[], which outputs "];
+StyleBox[\"FShowIndexedObjects\",\nFontColor->RGBColor[1, 0.5, 0]]\)[], which outputs "];
 $framedPrint@ShowIndexedObjects[];
 Print["in the current case. One can register custom indexed objects with \!\(\*
 StyleBox[\"FEDeriK\",\nFontWeight->\"Bold\"]\) by using \!\(\*
-StyleBox[\"AddIndexedObject\",\nFontColor->RGBColor[1, 0.5, 0]]\)[_Symbol]. 
+StyleBox[\"FAddIndexedObject\",\nFontColor->RGBColor[1, 0.5, 0]]\)[_Symbol]. 
 A subset of the indexed objects are correlation functions, and \!\(\*
-StyleBox[\"ShowCorrelationFunctions\",\nFontColor->RGBColor[1, 0.5, 0]]\)[] outputs "];
+StyleBox[\"FShowCorrelationFunctions\",\nFontColor->RGBColor[1, 0.5, 0]]\)[] outputs "];
 $framedPrint@ShowCorrelationFunctions[];
 Print["These are special indexed objects, which are always hit by functional derivatives. 
 As an example, take the generalised flow equation ",MaTeX`MaTeX["\\partial_t \\Gamma = -\\dot\\Phi^a\\Gamma_a + \\frac{1}{2}G^{ac}\\Bigg(\\gamma_c^{\\phantom{c}b}\\partial_t  + 2 \\frac{\\delta\\dot{\\Phi}^b}{\\delta\\Phi^c}\\Bigg){R}_{ab}"],

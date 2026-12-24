@@ -55,6 +55,24 @@ actionYukawaSymbolic={{Phi,2}, {Psi, Psibar}, {Psi, Psibar, Phi}};
 setFields[{Phi}, {{Psi, Psibar}}];
 ";
 
+(* Yukawa DSE Setups — the Yukawa truncation plus a classical action *)
+
+GetFunKitSetupYukawaDSE[] :=
+  Module[{setup},
+    setup = GetFunKitSetupYukawa[];
+    setup["Truncation"] = Join[setup["Truncation"], <|S -> {{Phi, Phi}, {Psi, Psibar}, {Psi, Psibar, Phi}}, Field -> {{}}|>];
+    Return[setup];
+  ];
+
+GetQMeSDSESetupYukawa[] :=
+  Module[{a, p, fields, trunc, classAct},
+    classAct = {{Phi, Phi}, {Psibar, Psi}, {Psibar, Psi, Phi}};
+    fields = <|"bosonic" -> {Phi[p]}, "fermionic" -> {{Psibar[p, {a}], Psi[p, {a}]}}|>;
+    trunc = {{Phi}, {Psi, Psibar}, {Phi, Phi}, {Psi, Psibar, Phi}};
+    Return[<|"MasterEquation" -> <|"getDSE" -> "True", "classicalAction" -> classAct|>,
+      "FieldSpace" -> fields, "Truncation" -> trunc|>];
+  ];
+
 (* Four-Fermion Setup *)
 
 GetFunKitSetupFourFermion[] :=

@@ -331,6 +331,44 @@ resultAcbcDSEDF = FSimplify[FEx[FunKitResAcbcDSEGhost, FTerm[-1, DoFunResAcbcDSE
 AppendTo[tests, VerificationTest[resultAcbcDSEDF, FEx[], TestID -> "Verify Yang-Mills DSE (DoFun): Ghost-gluon vertex tree term"]];
 
 (**********************************************************************************
+    Three-gluon DSE and the ghost-gluon vertex from the antighost DSE
+
+    DoFun is given the classical action as "ansatz", which restricts the dressed vertices to
+    those of the FunKit truncation. With that, and with both packages starting from the DSE of
+    the same field, the comparison includes all loop diagrams.
+**********************************************************************************)
+
+(* Three-gluon vertex DSE *)
+
+FunKitResAAADSE = FTakeDerivatives[ymFunKitSetup, FMakeDSE[ymFunKitSetup, A[i1]], {A[i2], A[i3]}] // FTruncate // FSimplify;
+
+If[TrueQ[$QMeSAvailable],
+    QMeSResAAADSE = FunKitForm[ymFunKitSetup, DeriveFunctionalEquation[ymQMeSDSESetup, {A[i2], A[i3], A[i1]}, "OutputLevel" -> "SuperindexDiagrams"]];
+
+    resultAAADSEQF = FEx[FunKitResAAADSE, FTerm[-1, QMeSResAAADSE]] // FSimplify;
+
+    AppendTo[tests, VerificationTest[resultAAADSEQF, FEx[], TestID -> "Verify Yang-Mills DSE (QMeS): Three-gluon vertex"]];
+];
+
+DoFunResAAADSE = FunKitForm[ymFunKitSetup, wrapDoFun[ymDoFunSetup <> "doDSE[actionYMSymbolic,{A,A,A}, ansatz->actionYMSymbolic]"]];
+
+resultAAADSEDF = FSimplify[FEx[FunKitResAAADSE, FTerm[-1, DoFunResAAADSE]], "Symmetries" -> symsAAA];
+
+AppendTo[tests, VerificationTest[resultAAADSEDF, FEx[], TestID -> "Verify Yang-Mills DSE (DoFun): Three-gluon vertex"]];
+
+(* Ghost-gluon vertex from the DSE of cb. FunKit acts on it with the remaining derivatives from the
+   left and returns S_{c A cb}, DoFun returns S_{cb c A}. Moving cb to the front gives a sign, as
+   it passes c. *)
+
+FunKitResAntighostDSE = FTakeDerivatives[ymFunKitSetup, FMakeDSE[ymFunKitSetup, cb[i1]], {c[i2], A[i3]}] // FTruncate // FSimplify;
+
+DoFunResAntighostDSE = FunKitForm[ymFunKitSetup, wrapDoFun[ymDoFunSetup <> "doDSE[actionYMSymbolic,{cb,c,A}, ansatz->actionYMSymbolic]"]];
+
+resultAntighostDSEDF = FEx[FunKitResAntighostDSE, DoFunResAntighostDSE] // FSimplify;
+
+AppendTo[tests, VerificationTest[resultAntighostDSEDF, FEx[], TestID -> "Verify Yang-Mills DSE (DoFun): Ghost-gluon vertex, antighost DSE"]];
+
+(**********************************************************************************
     Comparison: FunKit vs QMeS — Wetterich flow
 **********************************************************************************)
 

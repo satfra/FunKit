@@ -92,7 +92,7 @@ which gives
 If you wish to wish to remove the remaining fields (i.e. go to the symmetric regime), you can add the line
 ```Mathematica
     ...
-    Field->{},
+    Field->{{}},
     ...
 ```
 to the truncation definition above.
